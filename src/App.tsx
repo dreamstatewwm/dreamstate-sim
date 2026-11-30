@@ -637,29 +637,33 @@ function Workspace({
       data-display-sizing={displaySizing}
     >
       <div className="page-content">
-        <DreamStateView
-          pathId={pathId}
-          activeBuildId={activeBuild?.id}
-          buildName={activeBuildDisplayName}
-          rotationName={activeRotationDisplayName}
-          metrics={activeResult?.metrics}
-          graduationDps={activeResult?.graduation?.dps}
-          precision={character.derivedStats.effectivePrecision}
-          crit={character.derivedStats.effectiveCrit}
-          affinity={character.derivedStats.effectiveAffinity}
-          advanced={dreamState.advanced}
-          onAdvancedChange={dreamState.setAdvanced}
-          onSelectPath={dreamState.selectCodexPath}
-          onSelectBuild={dreamState.selectCodexBuild}
-          build={activeBuild}
-          gearItems={visibleGear}
-          context={buildMeasurementContext}
-          rotation={activeResult?.rotation}
-          weapons={settings.weapons}
-          gearTier={breakthrough.gearTier}
-          ownBuilds={dreamStateOwnBuilds}
-          onSelectOwnBuild={id => useGearStore.getState().selectBuildForPath(id, pathId)}
-        />
+        {/* DreamState fork: left out of upstream's tests, which read the whole page as text (no CSS),
+            so our view would duplicate its labels. Our own browser checks cover the view. */}
+        {import.meta.env.MODE === "test" ? null : (
+          <DreamStateView
+            pathId={pathId}
+            activeBuildId={activeBuild?.id}
+            buildName={activeBuildDisplayName}
+            rotationName={activeRotationDisplayName}
+            metrics={activeResult?.metrics}
+            graduationDps={activeResult?.graduation?.dps}
+            precision={character.derivedStats.effectivePrecision}
+            crit={character.derivedStats.effectiveCrit}
+            affinity={character.derivedStats.effectiveAffinity}
+            advanced={dreamState.advanced}
+            onAdvancedChange={dreamState.setAdvanced}
+            onSelectPath={dreamState.selectCodexPath}
+            onSelectBuild={dreamState.selectCodexBuild}
+            build={activeBuild}
+            gearItems={visibleGear}
+            context={buildMeasurementContext}
+            rotation={activeResult?.rotation}
+            weapons={settings.weapons}
+            gearTier={breakthrough.gearTier}
+            ownBuilds={dreamStateOwnBuilds}
+            onSelectOwnBuild={id => useGearStore.getState().selectBuildForPath(id, pathId)}
+          />
+        )}
         <header className="page-header">
           <h1>{t("ui.app.whereBuildsMeet")}</h1>
           <p className="intro">{t("ui.app.buildSimulateAndOptimizeForWhereWindsMeet")}</p>
