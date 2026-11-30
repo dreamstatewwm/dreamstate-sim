@@ -3,9 +3,9 @@ import { useState, type Dispatch, type SetStateAction, type ReactNode } from "re
 import {
   affixOptionsForGearDefinition,
   attunementData,
-  clampGearRoll,
   gearData,
-  gearAffixKeyForLevel,
+  gearNameMaxLength,
+  canonicalGearAffixKey,
   gearLevels,
   maxGearRoll,
   type GearDefinition,
@@ -15,7 +15,7 @@ import {
   type GearValueDefinition,
 } from "@/gear"
 import type { GearOcrResult } from "@/gearOcr"
-import { gameText, t } from "@/i18n"
+import { dataText, gameText, t } from "@/i18n"
 import { Button } from "@/ui/Button"
 import { Checkbox } from "@/ui/Checkbox"
 import { NumberInput } from "@/ui/NumberInput"
@@ -56,6 +56,13 @@ export function formatNumber(value: number) {
   return Number.isInteger(value) ? String(value) : value.toFixed(5).replace(/0+$/, "").replace(/\.$/, "")
 }
 
+// Shift decimal digits before converting to a number so percent edits round only once.
+function readDraftNumber(value: string, percentage: boolean) {
+  if (!percentage) return Number(value)
+  const [digits, exponent = "0"] = value.toLowerCase().split("e")
+  return Number(`${digits}e${Number(exponent) - 2}`)
+}
+
 function draftRollCap(
   key: string,
   definitions: Record<string, GearValueDefinition>,
@@ -65,7 +72,7 @@ function draftRollCap(
 ) {
   const maximum = maxGearRoll(key, category, relayed, level)
   if (typeof maximum !== "number") return undefined
-  return definitions[key]?.percentage ? maximum * 100 : maximum
+  return Number(formatNumber(definitions[key]?.percentage ? maximum * 100 : maximum))
 }
 
 function capDraftValue(
@@ -77,9 +84,9 @@ function capDraftValue(
 ) {
   const maximum = draftRollCap(value.key, definitions, category, relayed, level)
   const numericValue = Number(value.value)
-  if (maximum === undefined || !value.value.trim() || !Number.isFinite(numericValue) || numericValue <= maximum)
-    return value
-  return { ...value, value: formatNumber(maximum) }
+  if (maximum === undefined || !value.value.trim() || !Number.isFinite(numericValue)) return value
+  if (numericValue <= maximum) return value
+  return { ...value, value: String(maximum) }
 }
 
 export function capGearDraft(draft: GearDraft, relayed = draft.relayed): GearDraft {
@@ -102,10 +109,7 @@ export function capAndFilterGearDraft(
   const capped = capGearDraft(
     {
       ...draft,
-      additionalAffixes: draft.additionalAffixes.map(affix => ({
-        ...affix,
-        key: gearAffixKeyForLevel(affix.key, draft.level),
-      })),
+      additionalAffixes: draft.additionalAffixes.map(affix => ({ ...affix, key: canonicalGearAffixKey(affix.key) })),
     },
     relayed,
   )
@@ -126,7 +130,7 @@ export function capAndFilterGearDraft(
   }
 }
 
-function GearValueEditor({
+export function GearValueEditor({
   label,
   value,
   options,
@@ -149,6 +153,10 @@ function GearValueEditor({
   disabledKeys?: Set<string>
   onChange: (next: GearValueDraft) => void
 }) {
+  const valueLabel = (key: string, definition?: GearValueDefinition) =>
+    category === "attunement" && definition
+      ? dataText(`system.attunement.${key}`, definition.name)
+      : gameText(definition?.name ?? key)
   const selectedDefinition = definitions[value.key]
   const maximum = draftRollCap(value.key, definitions, category, relayed, level)
   return (
@@ -163,16 +171,16 @@ function GearValueEditor({
           }
         >
           <option value="">{t("ui.buildTab.selectAnAttribute")}</option>
-          {selectedDefinition?.pickable === false && (
+          {selectedDefinition && (selectedDefinition.pickable === false || !options.includes(value.key)) && (
             <option value={value.key} disabled>
-              {gameText(selectedDefinition.name)}
+              {valueLabel(value.key, selectedDefinition)}
             </option>
           )}
           {options
             .filter(key => definitions[key]?.pickable !== false)
             .map(key => (
               <option key={key} value={key} disabled={key !== value.key && (disabledKeys?.has(key) ?? false)}>
-                {gameText(definitions[key]?.name ?? key)}
+                {valueLabel(key, definitions[key])}
               </option>
             ))}
         </Select>
@@ -201,18 +209,11 @@ export function createGearId() {
   return globalThis.crypto?.randomUUID?.() ?? `gear-${Date.now()}-${Math.random().toString(36).slice(2)}`
 }
 
-export function normalizeDraftValue(
-  draft: GearValueDraft,
-  definitions: Record<string, GearValueDefinition>,
-  category: "affix" | "attunement",
-  relayed: boolean,
-  level: GearLevel,
-) {
+export function normalizeDraftValue(draft: GearValueDraft, definitions: Record<string, GearValueDefinition>) {
   const definition = definitions[draft.key]
   const value = Number(draft.value)
   if (!definition || !draft.value.trim() || !Number.isFinite(value) || value < 0) return undefined
-  const storedValue = definition.percentage ? value / 100 : value
-  return { key: draft.key, value: clampGearRoll(draft.key, storedValue, category, relayed, level) }
+  return { key: draft.key, value: readDraftNumber(formatNumber(value), definition.percentage === true) }
 }
 
 export function savedValueToDraft(
@@ -239,6 +240,7 @@ export function GearEditor({
   definitionId,
   definitionName,
   editingExisting,
+  nameField,
   draft,
   error,
   baseAffixOptions,
@@ -257,6 +259,7 @@ export function GearEditor({
   definitionId: string
   definitionName: string
   editingExisting: boolean
+  nameField?: { value: string; onChange: (name: string) => void }
   draft: GearDraft
   error: string
   baseAffixOptions: string[]
@@ -332,6 +335,17 @@ export function GearEditor({
       </PanelHeading>
       <div className="gear-editor-layout">
         <div className="gear-editor-fields">
+          {nameField && (
+            <label className="editor-field">
+              <span>{t("ui.app.name")}</span>
+              <input
+                value={nameField.value}
+                maxLength={gearNameMaxLength}
+                placeholder={definitionName}
+                onChange={event => nameField.onChange(event.target.value)}
+              />
+            </label>
+          )}
           <div className="gear-editor-meta">
             <label className="editor-field">
               <span>{t("ui.buildTab.level")}</span>

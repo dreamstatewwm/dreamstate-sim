@@ -206,14 +206,14 @@ export function RotationEditorTab({
   const rotationSkillGroups = useMemo(() => selectableRotationSkillGroups(settings.weapons), [settings.weapons])
   const rotationSkillIds = useMemo(() => rotationSkillGroups.flatMap(group => group.skillIds), [rotationSkillGroups])
   const innerWayConditions = useMemo(
-    () => innerWayConditionsFor(buildSetup.innerWays, undefined, pathId),
-    [buildSetup.innerWays, pathId],
+    () => innerWayConditionsFor(buildSetup.innerWays, undefined),
+    [buildSetup.innerWays],
   )
   const soloLevel = breakthroughProfile(settings).soloLevel
   const preview = useMemo(() => combatDefinitionsFor(previewId), [previewId])
   const innerWayEffectRules = useMemo(
-    () => innerWayEffectRulesFor(buildSetup.innerWays, soloLevel, pathId, preview),
-    [buildSetup.innerWays, soloLevel, pathId, preview],
+    () => innerWayEffectRulesFor(buildSetup.innerWays, soloLevel, preview),
+    [buildSetup.innerWays, soloLevel, preview],
   )
   const calculationDefinitions = useMemo(
     () =>
@@ -2414,7 +2414,9 @@ export function RotationEditorTab({
                       fengRui && (fengRui.expiresAt === undefined || fengRui.expiresAt > startTime),
                     )
                     const actionFengRuiActive = actionBuffs.some(effect => effect.name === "BoltFengRui")
-                    const fengRuiLabel = gameText(calculationDefinitions.effectDefinitions.BoltFengRui?.name ?? "鋒銳")
+                    const fengRuiLabel = gameText(
+                      calculationDefinitions.effectDefinitions.BoltFengRui?.name ?? "Lethal",
+                    )
                     const skillDamageRows =
                       !isAction && row.kind === "rotation" ? (damageRowsByOwner.get(row.id) ?? [row]) : [row]
                     const skillExpectedStacks = skillDamageRows.reduce<
@@ -2586,10 +2588,15 @@ export function RotationEditorTab({
                                 </span>
                               ) : (
                                 <span className="rotation-skill-select-wrap">
-                                  <RotationSkillName
-                                    skill={isManualEvent ? undefined : skill}
-                                    fallback={isManualEvent ? rotationEventDisplayName(step.event) : (stepSkill ?? "")}
-                                  />
+                                  <span className="rotation-skill-select-display" aria-hidden="true">
+                                    <RotationSkillName
+                                      skill={isManualEvent ? undefined : skill}
+                                      fallback={
+                                        isManualEvent ? rotationEventDisplayName(step.event) : (stepSkill ?? "")
+                                      }
+                                    />
+                                    <IconChevronDown size="1em" />
+                                  </span>
                                   <select
                                     className="rotation-skill-select"
                                     data-rotation-step-index={row.rotationIndex}

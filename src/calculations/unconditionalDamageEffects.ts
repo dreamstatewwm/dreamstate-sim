@@ -4,6 +4,7 @@ import type { CharacterStats } from "@/types"
 export const unconditionalDamageEffectFields = [
   "leech",
   "physicalAttackBonus",
+  "flatMaxPhysicalAttack",
   "flatAttackBonus",
   "coefficientBonusWithoutFlatAttack",
   "bellstrikeAttackBonus",
@@ -32,6 +33,7 @@ export const unconditionalDamageEffectFields = [
   "physicalResistance",
   "critDmgBonus",
   "affinityDmgBonus",
+  "abrasionDamageBonus",
   "attributeDMGBonus",
 ] as const
 

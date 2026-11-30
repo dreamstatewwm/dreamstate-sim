@@ -3,7 +3,8 @@ import officialImportMapJson from "@gamedata/official/import-map.json"
 import officialProfileMapJson from "@gamedata/official/profile-map.json"
 import pathDefinitionsJson from "@gamedata/path.json"
 
-import { innerWayAvailableForTag } from "./data/innerWayDefinitions"
+import { isKnownInnerWay } from "@/data/innerWayDefinitions"
+
 import {
   attunementData,
   attunementsForGearDefinition,
@@ -217,6 +218,7 @@ function importedSetTiers(
 
 function weaponFromImportedAffixes(rows: Array<OfficialAffixRow | undefined>, selectedWeapons: [WeaponId, WeaponId]) {
   const keys = new Set(rows.map(row => row && officialAffixMap[row.statId]))
+  if (keys.has("ribbonAndDrumDmgBoost")) return "museflowWaistDrum" as const
   if (keys.has("hengBladeDmgBoost")) return "snowparting" as const
   if (keys.has("moBladeDmgBoost")) return "phalanxbane" as const
   if (keys.has("umbrellaDmgBoost")) return "everspring" as const
@@ -316,12 +318,10 @@ export function parseOfficialGearExport(value: unknown, weapons: [WeaponId, Weap
     const definition = gearData.gear[definitionId]
     let equippedSlot = piece.slot
     if (definition?.weapon) {
-      const matchingIndex = buildWeapons.findIndex((_, index) => {
+      const importedWeapon = importedWeapons[piece.slot === "leftWeapon" ? 0 : 1]
+      const matchingIndex = buildWeapons.findIndex((weapon, index) => {
         const candidateSlot = index === 0 ? "leftWeapon" : "rightWeapon"
-        return (
-          !assignedWeaponSlots.has(candidateSlot) &&
-          gearDefinitionForSlot(candidateSlot, buildWeapons).definitionId === definitionId
-        )
+        return weapon === importedWeapon && !assignedWeaponSlots.has(candidateSlot)
       })
       if (matchingIndex >= 0) equippedSlot = matchingIndex === 0 ? "leftWeapon" : "rightWeapon"
       assignedWeaponSlots.add(equippedSlot)
@@ -430,9 +430,7 @@ export function parseOfficialGearExport(value: unknown, weapons: [WeaponId, Weap
   const importedInnerWays = passiveSlotIds.map(id => {
     if (id === "0") return { innerWay: "", tier: "T6" }
     const innerWay = officialProfileMap.innerWays[id]?.innerWay
-    return innerWay && innerWayAvailableForTag(innerWay, categorizedPath?.tag)
-      ? { innerWay, tier: "T6" }
-      : { innerWay: "", tier: "T6" }
+    return innerWay && isKnownInnerWay(innerWay) ? { innerWay, tier: "T6" } : { innerWay: "", tier: "T6" }
   })
   const completeInnerWays =
     importedInnerWays.length === defaultBuildSetup.innerWays.length ? importedInnerWays : undefined

@@ -31,12 +31,41 @@ If both old and new keys exist in a map, the new key takes precedence.
 
 ## Rotation preset ordering
 
+English build preset names put the path-specific type first when needed,
+followed by Fully Relayed or Full, the stat focus, any variant suffix, and Build.
+Rotation preset names put any path-specific type and credited author before the
+target, then list the duration and modifiers. Use Min for one minute, Mins for
+multiple minutes, and IV for infinite Vitality. Empty presets use placeholder
+labels. Preset IDs are independent of display names.
+
 Rotation JSON files may define numeric `order` metadata. The catalog places
 ordinary presets before test presets, then sorts by ascending order and file
 path. An omitted order sorts after explicit orders. The picker puts custom
 rotations before presets. Order metadata is removed from the playable rotation
 record so changing list placement does not create migrated copies of stored
 presets. Filenames continue to define preset IDs.
+
+## Character workspaces
+
+The browser startup gate offers exports before converting a legacy workspace
+with saved builds, gear, or rotations. **Proceed** runs the migration after
+the prompt. Workspaces without those records migrate as the app opens.
+
+The character directory assigns at most one character to a combat path.
+Selecting a linked path in the path picker activates its character. The
+header can select a character independently. Editor navigation to a
+different path keeps the character that owns the record being edited.
+
+The existing build, rotation, and override stores load the active
+character's storage. Changing the active character reloads those stores and
+remounts the editors so their drafts and worker results cannot cross workspaces.
+The Character sidebar keeps its own selection and reads saved builds,
+custom rotations, and stat profiles without reloading those stores or
+starting a calculation.
+The Main tab's stat profiles and applied stat, attunement, and build setup
+overrides also belong to the active character. Account sync uses the same
+data boundaries and legacy migration as the browser.
+See [Google Drive accounts and backups](google-drive-account.md).
 
 ## Spacing and sizing scale
 
@@ -157,6 +186,24 @@ snapshot of the rotation, environment, visible saved gear, and the build's store
 setup. Inner Ways, martial arts, weapon and armor sets, bow/ring set, and arsenal
 remain fixed. Unsaved character-sheet setup overrides are not part of that build.
 Default presets must be duplicated before searching.
+
+The search dialog can maximize attunement, maximize relay, or replace
+attunement. Relay fills current-tier relayed gear and projects lower-tier
+unrelayed gear at the current breakthrough gear tier. For current-tier
+unrelayed gear, the fully relayed version is used when every roll is at or
+below its relay cap. The original is used when every roll is at or above its
+cap and at least one exceeds it. Mixed rolls are tested both ways within the
+loadout. Both versions use the same physical inventory slot in enumeration.
+Equal DPS favors fewer optional relays. Maximizing attunement fills an
+existing roll at its projected tier. Replacement assigns the selected roll
+per piece using the gear definition's Weapon or Armor selector. It is mutually
+exclusive with maximizing attunement. The worker groups and evaluates the
+projected gear and returns original item IDs with the chosen optional relay slots. Completion or cancellation
+after candidate search starts copies each equipped item whose projected values
+differ. The new inventory items and their equipped IDs are saved together.
+Original items and unchanged loadout slots keep their IDs. The armor replacement
+picker shows the current path's attunements, or all pickable armor attunements
+for Mixed.
 
 `calculations/gearOptimization.ts` groups calculation-equivalent items, preserving
 physical weapon multiplicity, and enumerates valid slot assignments. It rejects
@@ -496,10 +543,10 @@ persistent storage. The Main selectors, character-stat preparation, and rotation
 bundles consume the same selection snapshot; storage is only persistence.
 Character-stat memoization depends explicitly on stat overrides, settings
 (including weapons and breakthrough), equipped gear effects, resolved build
-setup, these three selections, and combat path. Path controls Inner Way and set
-eligibility. `innerWayEntriesForTag` sorts eligible Inner Ways by their data
-display name, so the key order of the `innerWayDefinitions` registry is not a UI
-contract and reordering it cannot reorder a selector. Selection validity, tier
+setup, these three selections, and combat path. Path controls set eligibility and Inner Way picker grouping.
+The Build and Main pickers list Curated, Experimental, Others, and Passive only
+options in data-name order within each group. Every registered Inner Way is
+selectable on every path. Selection validity, tier
 conditions, and calculation are keyed by ID. Resolve this sheet before
 fingerprinting the worker bundle: a new fingerprint cannot repair stale prepared
 stats. Attunement has its own derived pipeline; global buffs/debuffs and
@@ -1142,7 +1189,7 @@ channels. Preparation is lazy and cached privately against the original worker
 baseline. Outcome mixtures and replay source contributions retain their weights;
 Mystic contributions retain the baseline Vitality scale. Evaluation uses the
 baseline damage plus the dot product of attack deltas and the coefficients.
-The response records physical zero-clamp and attack-range normalization bounds.
+The response records physical defense-floor, zero-clamp, and attack-range normalization bounds.
 Both sides of attack normalization are supported, including maximum attack that
 follows minimum attack. Void minimum/maximum deltas contribute to the equipped
 primary attribute. The response records separate weighted bounds for normalization
@@ -1432,9 +1479,9 @@ source use the same conversion rules.
 `data/breakthrough.json` groups the selected enemy profile and its
 `levelBonusStats` under the breakthrough number. Changing breakthrough therefore
 updates enemy inputs and replaces the level-derived Precision and five base
-attributes through the same shared effect pipeline. Breakthrough 17 is selected
-on every page load. The user may switch to Breakthrough 18 for the current page
-session, but Breakthrough is not written to browser storage or character profiles.
+attributes through the same shared effect pipeline. Breakthrough 19 is selected
+on every page load. The selector offers Breakthroughs 18–25 for the current page
+session. Breakthrough is omitted from browser storage and character profiles.
 Each breakthrough declares its own `soloLevel` for Inner Way stat tables.
 `innerWayDefinitionForSoloLevel` resolves those tables to numeric raw-stat
 effects before character-sheet and worker calculation. Breakthroughs 17 and 18
@@ -1898,7 +1945,7 @@ updates every retained result immediately without changing fingerprint status.
 Custom row choices persist in browser storage; simulation history itself
 remains component memory and is not stored.
 Healing simulations independently sample each recipient's Normal/Critical
-outcome and uniform ±8% final-healing fluctuation. They publish HPS plus
+outcome and independent uniform ±10% rolls on the mean Physical and Silkbind attacks. They publish HPS plus
 recipient-weighted Normal and Critical healing percentages on the same
 DPS-ranked run records. Damage outcomes publish shares of the run's total
 damage, with replay damage credited to normal, so the four always total 100%.
@@ -2338,9 +2385,13 @@ Follow `skill-data.md` for stacking and duration semantics.
 Add its JSON file, import it into `innerWayDefinitions`, and provide cumulative
 tier IDs from T0 through T6. Add the required top-level `altersTimeline`
 boolean; current definitions conservatively use true, while a future false
-value means its removal can reuse baseline event state. Add path eligibility strings to its top-level
-`tags` array. Selection automatically activates all tiers through the selected
-tier, and a tagged path exposes and calculates only Inner Ways carrying its tag.
+value means its removal can reuse baseline event state. Set `passiveOnly: true`
+when only passive stat tiers are modeled. Check for tier conditions in the shared
+skill and system data before setting it. Fury Harvest's combat effects live there.
+Paths in `data/path.json` can list
+Inner Way IDs under `curatedInnerWays` or `experimentalInnerWays`. These lists
+take precedence over the catalog's Passive only and Others groups. Selection
+automatically activates all authored tiers through the selected tier.
 
 Unconditional Inner Way rules may supply `effect.initialResourceBonus`, a map of
 resource names to additive starting amounts. The shared event loop applies these
@@ -2789,12 +2840,11 @@ Tier-100 item bases, affix pools, and maxima come from the interpreted fields in
 and the 0.94 relayed-affix multiplier continue to apply. Presets retain their
 existing affix selections and use the selected tier's maximum rolls.
 
-Tier-100 gear uses `allMysticDmgBoost` instead of area/single-target Mystic
-affixes. Its roll table excludes the two legacy affixes so stat-priority
-comparisons cannot recommend unavailable rolls. Stored inventory parsing
-migrates the old keys at tier 100 while
-preserving roll values; the editor also converts them when changing tier.
-New gear drafts default to tier 100 independently of the selected breakthrough.
+All supported gear tiers use `allMysticDmgBoost`. Stored gear and character
+overrides migrate the former split Mystic keys to All Mystic. A saved All
+Mystic value takes precedence. When both legacy values are present, the
+larger roll or override is retained. New gear drafts default to tier 100
+independently of the selected breakthrough.
 
 ### Linked outcome-state effects
 
@@ -2881,13 +2931,10 @@ pair and path availability, independently of Inner Ways. Unlocked paths accept
 any pair; Mixed is available only in developer mode. No matching destination
 blocks confirmation rather than falling back to the currently open path.
 
-Changing the review destination derives a new payload from the original parsed
-export and clears Inner Ways that lack the destination's eligibility tag. Mixed
-has no tag restriction. The shared `BuildOverview` renders both the build display and the review, with
-editing disabled in the review and the same layout and card containers. Its setup
-panels and equipped gear cards show
-this same payload that confirmation stores, so switching destinations does not
-permanently discard selections before import. Activation switches to the selected
+The shared `BuildOverview` renders both the build display and the read-only
+review. Changing the destination updates the Inner Way grouping and preserves
+the imported selections. The setup panels and equipped gear cards show the same
+payload that confirmation stores. Activation switches to the selected
 destination, including an explicitly selected Mixed path, and selects the new
 build after the workspace transition.
 

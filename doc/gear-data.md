@@ -117,13 +117,19 @@ gear item can therefore be equipped by any number of builds, while changing one
 build's loadout does not change another build's equipped choices. Only the
 active build contributes to character and rotation calculations.
 
-Each shared item stores its definition ID, level, rarity, optional `relayed`
-status, one required base affix, zero to four additional affixes, and an optional
-attunement. Non-weapon items also store their armor
-slot; weapon items leave positioning to the build's `equipped.leftWeapon` and
-`equipped.rightWeapon` references. Editing an item updates it for every build
-that equips it. Deleting an item removes it from the shared inventory and
-unequips it from every build.
+Each shared item stores its definition ID, level, rarity, optional user-defined
+`name`, optional `relayed` status, one required base affix, zero to four
+additional affixes, and an optional attunement. The optional name labels that
+individual inventory item; the definition ID remains authoritative for its
+equipment type and calculations. Renaming keeps the item ID, so the label
+appears in every build that equips it. Duplicating creates a new item ID with
+the same label, gear values, and retuned-affix marker, but does not equip the copy in
+any build. Non-weapon items also store their armor slot; weapon items leave
+positioning to the build's `equipped.leftWeapon` and `equipped.rightWeapon`
+references. Editing an item updates it for every build that equips it. Deleting
+an item removes it from the shared inventory and unequips it from every build.
+When duplicating a preset build, matching gear can be reused regardless of its
+label. Imports that reuse matching gear also require the labels to match.
 
 The loader migrates the previous array payload, where each build owned a full
 inventory, into shared gear plus per-build loadouts. All items are retained;
@@ -173,6 +179,11 @@ Weapon attunement caps use their definition IDs in the `attunement` priority
 map. Every attunement definition tagged `Armor` instead shares the generic
 `attunement.armor` cap, so new path-specific armor attunements do not require a
 new priority key.
+
+Relayed search copies can carry a base affix offered on a lower tier of that
+gear even when it has left the destination tier's roll pool. Saved gear accepts
+that carried roll; the editor's tier-specific picker continues to use the
+destination tier's pool.
 
 ## Relay and retune suggestions
 
@@ -308,8 +319,8 @@ returns to Where Builds Meet and explicitly pastes that envelope for import.
 
 `officialGearImport.ts` translates dashboard slot IDs and affix IDs before
 passing the result through the ordinary versioned build-import validator. Slot
-IDs 1, 2, 3, 4, 5, 8, 10, and 11 map to the site's eight gear slots; dashboard
-bow and ring records are ignored. `exVo.baseAffixes` contains the base affix,
+IDs 1, 2, 3, 4, 5, 8, 10, and 11 map to the site's eight gear slots. The importer
+uses the bow and ring records for their set suffixes. `exVo.baseAffixes` contains the base affix,
 up to four additional affixes, and an optional final attunement. The final row
 is treated as an attunement only when its mapped ID is allowed by that gear
 definition. Percent values are converted to decimal ratios at this
@@ -319,11 +330,23 @@ remain in `data/official/import-map.json`. Maintain these checked-in mappings
 using this project's datamine source in `local/datamine/`; the legacy extractor
 based on the reference site has been retired.
 
-Tier 100 dashboard affix IDs are mapped from the interpreted initial affixes,
-tuning affixes, and nested attunement entries in
-`local/datamine/wwm-items-tier-100.json`. Named entries reuse the canonical
-keys established by identically named Tier 96 entries, including defensive
-stats and PvE armor attunements. Tuning metadata, PvP-only mechanics, and
+Dashboard affix IDs are checked against the interpreted initial affixes,
+tuning affixes, and nested attunement entries in the dated
+`local/datamine/` snapshots for tiers 91, 96, 100, 105, 110, and 115.
+Check the source version records for dashboard IDs absent from the interpreted
+pools. The tier-100 alternate weapon base affixes `10122001`–`10122006`
+and `10123001`–`10123006` appear in the normal-table variants.
+Named entries reuse established canonical keys when the source name identifies
+a single stat or attunement. The Global export uses property 476
+(`ALL_SKILL_QS_ADD`) for the helmet and chestpiece rolls at tiers 100, 105,
+110 and 115. Their maximum rolls are 11.4%, 13.4%, 15.4% and 17.7% respectively.
+Tier 91 (legacy gear) and tier 96 use All Mystic at 8% and 9.8% respectively.
+At tier 115, IDs `11693123` and `11694123` are Combat Boost Against Boss
+Units, and `11693124` is Boost Vs. Player Units. Saved split Mystic rolls migrate to All Mystic at every tier. The old tier-115 Single-Target Mystic entry
+on greaves and bracers migrates to the boss boost, keeping the explicit boss
+roll if the item already has one.
+The tier-115 Bolt and Wings armor attunements use `319501`–`319505` and
+`319651`–`319655` respectively. Tuning metadata, PvP-only mechanics, and
 unnamed entries without an independently confirmed mapping remain unsupported;
 ID prefixes alone do not establish meaning. Imports preserve the reported roll
 values and use the existing percentage conversion and slot validation.
@@ -380,32 +403,26 @@ its affix pool. This preserves relay-only attribute attack rows such as official
 ID `9793026` (`maxStonesplit`) instead of discarding them as unsupported normal
 gear.
 
-Current-season weapon attribute IDs `9793003` and `9793006` represent Defense
-and Body respectively. Their order differs from the manually inferred mapping
-used before dashboard payloads exposed both rolls, so the official-ID map must
-not derive these meanings from numeric adjacency alone.
-
 Version 2 of the bookmarklet envelope carries the complete dashboard `roleInfo`
 object for inspecting additional profile fields. Known official martial-art and
 Inner Way IDs are recorded in `data/official/profile-map.json`. Its martial-art
-map includes all 20 numeric IDs, names, and internal weapon keys from
-`local/datamine/wwm-martial-arts-normal.json`; entries do not imply that every
-martial art's combat skills and talents are already implemented. `kongfuMain`
+map covers all 24 martial arts in the 2026-11-17
+`wwm-martial-arts-normal.json` snapshot, including Wings and Bolt. `kongfuMain`
 and `kongfuSub` identify the equipped martial-art pair and are preferred over
 affix inference when both are supported. Import first matches that unordered
 pair to a path in `data/path.json`, then uses the path's canonical left/right
-order and each imported item's physical gear definition to assign weapon slots.
+order and each imported item's martial art to assign weapon slots.
 This supports dashboard exports whose main/sub order differs from the path order
-and martial arts such as Thundercry Blade that share a Mo Blade gear definition.
+and keeps the two Bolt spears distinct even though they share a gear definition.
+When the martial-art pair is missing, Art of Ribbon & Drum can identify the Drum.
 
 `passiveSlots` contains the four ordered Inner Way IDs. Those IDs are the Inner
 Way `id` values in `local/datamine/wwm-inner-way-normal.json`, so the Inner Way
-map covers all 57 of them, not only the ones seen in a dashboard export; only
-`651` Song of Harmony lacks an application definition and therefore an
-`innerWay` key. The payload does not expose tiers, so recognized complete
+map covers all 65 from the 2026-11-17 snapshot, including the four Wings and
+four Bolt Inner Ways. The payload does not expose tiers, so recognized complete
 four-slot selections import at T6 by policy. A slot holding an ID outside that
-table imports empty, which is also how a path-ineligible or unfilled (`0`) slot
-is represented; a payload without a four-entry `passiveSlots` retains the
+table imports empty, as does an unfilled (`0`) slot. A known Inner Way
+retains its slot regardless of the destination path. A payload without a four-entry `passiveSlots` retains the
 application's default Inner Ways.
 
 Bow slot 21 and ring slot 9 use suffix IDs `44`, `45`, and `46` for
@@ -415,23 +432,17 @@ unknown suffix data retains the application's default selection. Recognized suff
 Left Weapon, Right Weapon, Disc, and Pendant determine weapon-set piece counts:
 two recognized matching pieces select the two-piece tier and four select the
 four-piece tier. Armor slots use the same piece-count rule through the armor-set
-map. Both maps cover every official suffix ID found in
-`local/datamine/items/**/*.json`, where each item lists `sets` entries whose
-`https://wwmdb.vlt.fyi/sets/<id>` URL is that suffix ID. Every item lists only
-sets of its own category, so the suffix IDs already confirmed from dashboard
-exports label the rest of each category, and the application set names come
-from `local/datamine/wwm-item-sets-weapon.json` and
-`local/datamine/wwm-item-sets-armor.json`, whose entries are ordered by ascending
-suffix ID. The datamine spells some sets differently from the application
-(`Rainwhisper`, `Shattered Ridge`, `Agile Steps`, `Flawless Defense`,
-`Jade Embrace`, `Obsidian Armor`), so the generated map uses the application
-names. Weapon suffixes are `1` Jadeware, `3` Hawkwing, `7` RainWhisper, `9`
+map. The categorized rows in `wwm-item-sets.json` supply the suffix IDs.
+The map uses the application set keys. Weapon suffixes are
+`1` Jadeware, `3` Hawkwing, `7` RainWhisper, `9`
 SwiftGale, `11` SwayingHeights, `23` Swallowcall, `25` Mistwillow, `29`
-Ivorybloom, `34` Starweave, `50` Cleftpeak, and `56` Etherwrath. Armor suffixes
+Ivorybloom, `34` Starweave, `50` Cleftpeak, `56` Etherwrath, `79` Tiltrim,
+and `85` HanMang. Armor suffixes
 are `2` Formbend, `4` Eaglerise, `8` Moonflare, `10` RippleStep, `12`
 FlawlessGuardian, `24` Calmwaters, `26` BeyondtheChill, `30` Whirlsnow, `35`
-Jadeclasp, and `51` Ebonward. Tiltrim, Honorbound, and Brimflow have no suffix
-ID in the snapshot. Calmwaters remains importable but has no path eligibility.
+Jadeclasp, `51` Ebonward, `57` Honorbound, and `80` Brimflow. Calmwaters
+remains importable but has no path eligibility. Suffixes `71`, `72`, and `86`
+have no confirmed application set to import.
 A recognized suffix replaces the whole set selection, so an imported set never
 coexists with an application default set. Unknown weapon-set and armor-set data
 continues using the application's default setup values.
@@ -448,10 +459,8 @@ is directly observed in a dashboard export; the remaining ordering follows the
 confirmed category sequence. Stonesplit Might has no Stormbreaker Spear Martial
 Art Skill DMG Boost attunement.
 
-For Tier 91 armor, dashboard ID `9293029` is Area Mystic Skill DMG Boost and
-attunement ID `270204` is Stormbreaker Spear Charged Skill DMG Boost. These IDs
-are confirmed independently from the Tier 96 sequence and must not be inferred
-by merely replacing the tier prefix.
+For Tier 91 armor, legacy Mystic dashboard ID `9293029` maps to All Mystic Skill
+DMG Boost. Attunement ID `270204` is Stormbreaker Spear Charged Skill DMG Boost.
 
 The observed Silkbind - Deluge profile maps martial-art IDs `10301` and `20602`
 to Panacea Fan and Soulshade Umbrella. Inner Way IDs `351`, `44`, and `82` map to
@@ -471,6 +480,14 @@ defensive and excluded from offensive character/priority controls because it
 does not affect outgoing damage.
 
 ## Default build presets
+
+The November 26 export adds 25 item records at tiers 91–110. Those records
+use existing equipment slots and suffixes. The simulator's gear editor and
+official import operate on slot, tier, raw rolls, and set suffix, so item names
+and source item IDs do not require a runtime catalog entry. The export omits
+the processed initial and tuning pools from 64 existing records. Their
+absence does not establish an empty in-game pool, so the curated roll tables
+continue to supply those slots.
 
 Deluge's fully relayed Ivorybloom min/max presets replace the Rainwhisper
 presets at gear tiers 96 and 100. They retain Moonflare, the original Inner Ways,
@@ -546,12 +563,8 @@ those selections are session overrides and can be reset individually or with
 the global Reset control. The Build tab does not
 calculate effective stats, rates, or DPS.
 
-The two Mystic affixes use existing skill tags:
-
-- `singleTargetMysticDmgBoost` applies to `SingleTargetMystic`
-- `areaMysticDmgBoost` applies to `AreaMystic`
-
-Both are Category 1 damage bonuses and are stored as decimal ratios.
+All Mystic Skill DMG Boost (`allMysticDmgBoost`) is a Category 1 damage bonus
+for skills tagged `Mystic`. It is stored as a decimal ratio.
 
 Jade Short Fight builds use Rain Whisper and Breaking Point; Long Fight builds
 use Mistwillow and Thunderous Bloom. Max Short Fight retains Power and uses one

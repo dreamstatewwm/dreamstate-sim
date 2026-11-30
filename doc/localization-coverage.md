@@ -1,6 +1,34 @@
 # Localization catalog coverage
 
-Source snapshot: `2026-11-13_22-03-37-422_+0000-ObxwZA`. Catalog messages: 2174.
+Latest terminology source: `2026-11-26_02-33-02-122_+0000-xgBtPW`. Catalog messages: 2,220.
+
+The gear search modal adds six messages with independent AI language review
+across all eleven published non-English locales. Its three option explanations
+use the same game terminology across those locales. The Chinese labels use the
+requested short names. The inline progress message reuses existing translations
+in all published locales.
+
+The Privacy Policy and Terms of Service footer links add two messages per
+published locale. All eleven non-English locales received independent AI
+language review of the labels. The linked policy pages are in English.
+
+Existing translations carry over to the aligned preset names. New infinite
+Vitality modifiers reuse the localized setting label. The two Strength EW
+build labels use the localized Envigorated Warrior name in all eleven
+published non-English locales.
+
+The Character workspace has fifteen messages with independent AI review across all eleven published non-English locales. The legacy save prompt adds three messages and reuses the existing export labels.
+
+The Google Drive account flow covers 19 UI messages with independently AI-reviewed text in all eleven published non-English locales. The Settings switch reuses the existing Dev mode translations. Browser and human language review were not performed.
+
+The November 26 export supplies Global English Bolt names for martial arts,
+skills, Inner Ways, effects, attunements, and gear sets. An independent AI
+reviewer verified the English mappings against the exported source records.
+The localization database did not supply the checked updated Global references
+in the other languages. The catalog retains their existing Bolt names and the
+Chinese Shadecrest name. All published locales have 2,180 populated messages.
+The two Sacred Sunderpoint buff descriptions use the new NPC values in every
+locale. This pass used source and generated-catalog checks.
 
 Traditional Chinese and Korean retain complete catalog coverage.
 Catalog cells include datamined terms, separately authored translations, and retained
@@ -50,3 +78,8 @@ The new UI wording received independent AI review per language; accepted
 clarifications concern numerical ranges and whole-plan gains, not sums of
 percentages. No new official game terminology, human review, or browser inspection
 is claimed.
+
+The two Umbra Max Mystic preset labels add 22 translated cells using existing
+Mystic Skill and gear relay terminology. Traditional Chinese, Korean, and
+Japanese received independent AI review. All eleven published non-English
+locales cover 2,182 messages. No browser or human language review was performed.

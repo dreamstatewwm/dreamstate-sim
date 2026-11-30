@@ -4,6 +4,7 @@ import { IconCopy, IconEdit, IconPlus, IconPointFilled, IconShare, IconX } from 
 import { nanoid } from "nanoid"
 import {
   useCallback,
+  useDeferredValue,
   useEffect,
   useMemo,
   useRef,
@@ -25,12 +26,15 @@ import { breakthroughProfile } from "@/application/gameData/setup"
 import { cancelGearOptimization, startGearOptimization } from "@/application/gearOptimization"
 import type { MeasurementContext } from "@/calculations/rotationCalculationBundle"
 import type { RotationRecord } from "@/calculations/rotationTimeline"
-import { innerWayEntriesForTag } from "@/data/innerWayDefinitions"
+import { isKnownInnerWay } from "@/data/innerWayDefinitions"
+import { InnerWayOptions } from "@/features/character/InnerWayOptions"
 import { ExportSelection, TransferSelectionDialog } from "@/features/transfer/ExportSelection"
 import { transferItemGroup } from "@/features/transfer/transferItemGroup"
 import {
   defaultBuildSetup,
   duplicateBuildState,
+  duplicateGearItem,
+  limitGearName,
   armorSetDefinitions,
   attunementData,
   attunementsForGearDefinition,
@@ -72,7 +76,6 @@ import { useSettingsStore } from "@/stores/settingsStore"
 import type { WeaponId } from "@/types"
 import { Button } from "@/ui/Button"
 import { ButtonGroup, ButtonGroupOption } from "@/ui/ButtonGroup"
-import { Chip } from "@/ui/Chip"
 import { Dialog } from "@/ui/Dialog"
 import { Panel, PanelHeading } from "@/ui/Panel"
 import { Tooltip } from "@/ui/Tooltip"
@@ -86,10 +89,12 @@ import {
   itemToDraft,
   newDraft,
   normalizeDraftValue,
+  savedValueToDraft,
   type GearDraft,
 } from "./GearEditor"
+import { GearOptimizationDialog } from "./GearOptimizationDialog"
 import { GearSuggestions } from "./GearSuggestions"
-import { officialImportForPath, officialImportPaths } from "./officialImportReview"
+import { officialImportPaths } from "./officialImportReview"
 import { BuildSuggestionSummary, suggestionAlternatives, type PresentedItemSuggestion } from "./OptimizationSuggestion"
 import { useBuildSuggestions } from "./useBuildSuggestions"
 import { useBuildThroughputs } from "./useBuildThroughputs"
@@ -129,6 +134,7 @@ type BuildTabProps = {
 }
 
 type BuildManagementProps = {
+  pathId: PathId
   weapons: [WeaponId, WeaponId]
   martialArtTags: string[]
   pathTag?: string
@@ -224,7 +230,7 @@ export default function BuildTab({
   const officialPaths = officialPreview ? officialImportPaths(officialPreview.weapons, devMode) : []
   const reviewedOfficialExport =
     officialPreview && officialTargetPath && officialPaths.includes(officialTargetPath)
-      ? officialImportForPath(officialPreview.exportValue, officialTargetPath)
+      ? officialPreview.exportValue
       : undefined
   const officialInventory = useMemo<GearInventory>(
     () => ({
@@ -237,6 +243,7 @@ export default function BuildTab({
     () => officialPreview?.weapons.map(weapon => martialArtDefinitions[weapon].tag) ?? [],
     [officialPreview],
   )
+  const [optimizationDialogOpen, setOptimizationDialogOpen] = useState(false)
   const officialImportDialogRef = useRef<HTMLDialogElement>(null)
   const officialBookmarkletRef = useRef<HTMLAnchorElement>(null)
   const buildNameInputRef = useRef<HTMLInputElement>(null)
@@ -312,7 +319,7 @@ export default function BuildTab({
     context: measurement,
     rotation: activeRotation,
   })
-  const editedThroughput = optimizingViewed ? optimization.progress?.reading : throughputs.viewed
+  const editedThroughput = throughputs.viewed
   const activeThroughput = throughputs.active
 
   const suggestionRun = useBuildSuggestions(
@@ -814,17 +821,23 @@ export default function BuildTab({
                   ) : null}
                 </h3>
               )}
-              {isActiveBuild ? (
-                editedThroughput ? (
-                  <small className="build-detail-dps build-detail-dps-active">
-                    ({formatThroughput(editedThroughput.dps, 0)} {t("system.dps")}
-                    {editedThroughput.hps > 0
-                      ? ` / ${formatThroughput(editedThroughput.hps, 0)} ${t("system.hps")}`
-                      : ""}
-                    )
-                  </small>
-                ) : null
-              ) : !comparison ? null : (
+              {optimizingViewed && (
+                <output className={styles.inlineStatus}>
+                  {t("ui.buildTab.optimizationInlineStatus", {
+                    name: gameText(optimization.input.rotation.name) || t("ui.app.activeRotation"),
+                    dps: optimization.progress?.reading ? formatThroughput(optimization.progress.reading.dps, 0) : "…",
+                    unit: t("system.dps"),
+                  })}
+                </output>
+              )}
+              {!optimizingViewed && isActiveBuild && editedThroughput && (
+                <small className="build-detail-dps build-detail-dps-active">
+                  ({formatThroughput(editedThroughput.dps, 0)} {t("system.dps")}
+                  {editedThroughput.hps > 0 ? ` / ${formatThroughput(editedThroughput.hps, 0)} ${t("system.hps")}` : ""}
+                  )
+                </small>
+              )}
+              {comparison && (
                 <Tooltip
                   className="build-detail-dps-tooltip"
                   content={
@@ -903,13 +916,7 @@ export default function BuildTab({
                     cancelGearOptimization()
                     return
                   }
-                  if (activeRotation)
-                    startGearOptimization({
-                      build: editingEntry,
-                      items: visibleItems,
-                      context: measurement,
-                      rotation: activeRotation,
-                    })
+                  setOptimizationDialogOpen(true)
                 }}
               >
                 {optimizingViewed ? t("ui.buildTab.cancel") : t("ui.buildTab.findBestCombination")}
@@ -930,34 +937,11 @@ export default function BuildTab({
               </Button>
             </div>
           </div>
-          {optimizingViewed && (
-            <div className={styles.status}>
-              <div className={styles.statusHeading}>
-                <Chip className={styles.previewBadge}>{t("ui.app.preview")}</Chip>
-                <output>
-                  {t("ui.buildTab.optimizationBestSoFar")}{" "}
-                  {optimization.progress?.reading ? formatThroughput(optimization.progress.reading.dps, 0) : "…"}{" "}
-                  {t("system.dps")}
-                  {optimization.progress?.phase === "searching" &&
-                    t("ui.buildTab.optimizationEstimate", {
-                      fast: optimization.progress.fast,
-                      rebuild: optimization.progress.rebuild,
-                      seconds: Math.ceil((optimization.progress.estimatedMs ?? 0) / 1000),
-                    })}
-                </output>
-              </div>
-              <p>{t("ui.buildTab.optimizationPreviewHint")}</p>
-              <p>
-                {t("ui.buildTab.optimizationRotation", {
-                  name: gameText(optimization.input.rotation.name) || t("ui.app.activeRotation"),
-                })}
-              </p>
-            </div>
-          )}
           <BuildManagement
             key={editingEntry.id}
             weapons={weapons}
             martialArtTags={martialArtTags}
+            pathId={pathId}
             pathTag={pathTag}
             inventory={inventory}
             setup={setup}
@@ -973,6 +957,24 @@ export default function BuildTab({
           />
         </div>
       </div>
+      <GearOptimizationDialog
+        key={`${pathId}:${gearTier}`}
+        open={optimizationDialogOpen}
+        gearTier={gearTier}
+        pathTag={typedPathDefinitions[pathId].tag}
+        onClose={() => setOptimizationDialogOpen(false)}
+        onSearch={options => {
+          setOptimizationDialogOpen(false)
+          if (activeRotation)
+            startGearOptimization({
+              build: editingEntry,
+              items: visibleItems,
+              context: measurement,
+              rotation: activeRotation,
+              options,
+            })
+        }}
+      />
       <dialog className="official-import-dialog" ref={officialImportDialogRef}>
         <div className="dialog-heading">
           <div>
@@ -1138,13 +1140,11 @@ export default function BuildTab({
                     weapons={officialPreview.weapons}
                     setup={reviewedOfficialExport.builds[0].setup}
                     martialArtTags={officialMartialArtTags}
+                    pathId={officialTargetPath}
                     pathTag={typedPathDefinitions[officialTargetPath].tag}
                     locked
                     suggestions={emptySuggestions}
                   />
-                  {officialPreview.exportValue.builds[0].setup.innerWays.some(
-                    (row, index) => row.innerWay && !reviewedOfficialExport.builds[0].setup.innerWays[index].innerWay,
-                  ) && <p>{t("ui.buildTab.officialImportInnerWaysOmitted")}</p>}
                 </div>
               )}
               {officialPreview.warnings.length > 0 && (
@@ -1165,6 +1165,7 @@ function BuildSetupPanel({
   setup,
   affixSummary,
   martialArtTags,
+  pathId,
   pathTag,
   locked,
   onChange,
@@ -1172,12 +1173,12 @@ function BuildSetupPanel({
   setup: BuildSetup
   affixSummary: GearAffixSummary
   martialArtTags: string[]
+  pathId: PathId
   pathTag?: string
   locked: boolean
   onChange: (setup: BuildSetup) => void
 }) {
   const lockedTitle = locked ? t("ui.buildTab.buildLocked") : undefined
-  const innerWayOptions = innerWayEntriesForTag(pathTag)
   const availableWeaponSets = availableSetEntriesForTags(weaponSetDefinitions, martialArtTags, pathTag)
   const availableArmorSets = availableSetEntriesForTags(armorSetDefinitions, martialArtTags, pathTag)
   const setPanel = (
@@ -1236,7 +1237,7 @@ function BuildSetupPanel({
             <div className="inner-way-row" key={index}>
               <select
                 aria-label={t("ui.buildTab.buildInnerWay", { number: index + 1 })}
-                value={innerWayOptions.some(([value]) => value === row.innerWay) ? row.innerWay : ""}
+                value={isKnownInnerWay(row.innerWay) ? row.innerWay : ""}
                 disabled={locked}
                 title={lockedTitle}
                 onChange={event =>
@@ -1249,15 +1250,7 @@ function BuildSetupPanel({
                 }
               >
                 <option value="">{t("ui.buildTab.none")}</option>
-                {innerWayOptions.map(([value, definition]) => (
-                  <option
-                    key={value}
-                    value={value}
-                    disabled={setup.innerWays.some((item, itemIndex) => itemIndex !== index && item.innerWay === value)}
-                  >
-                    {gameText(definition.name)}
-                  </option>
-                ))}
+                <InnerWayOptions pathId={pathId} selections={setup.innerWays} index={index} />
               </select>
               <select
                 aria-label={t("ui.buildTab.buildInnerWayTier", { number: index + 1 })}
@@ -1351,6 +1344,7 @@ function BuildOverview({
   weapons,
   setup,
   martialArtTags,
+  pathId,
   pathTag,
   locked,
   inventoryLocked,
@@ -1364,6 +1358,7 @@ function BuildOverview({
   weapons: [WeaponId, WeaponId]
   setup: BuildSetup
   martialArtTags: string[]
+  pathId: PathId
   pathTag?: string
   locked: boolean
   inventoryLocked?: boolean
@@ -1395,6 +1390,7 @@ function BuildOverview({
         setup={setup}
         affixSummary={affixSummary}
         martialArtTags={martialArtTags}
+        pathId={pathId}
         pathTag={pathTag}
         locked={locked}
         onChange={onSetupChange}
@@ -1441,6 +1437,7 @@ function ignoreSetupChange() {}
 function BuildManagement({
   weapons,
   martialArtTags,
+  pathId,
   pathTag,
   inventory,
   setup,
@@ -1461,6 +1458,7 @@ function BuildManagement({
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null)
   const [removeUnusedOpen, setRemoveUnusedOpen] = useState(false)
   const [draft, setDraft] = useState<GearDraft>(() => newDraft())
+  const [gearName, setGearName] = useState("")
   const [error, setError] = useState("")
   // The candidates currently on screen. Each card reports its own, so the set is what bounds how
   // much measuring a slot asks for, and an empty set means a slot costs nothing to look at.
@@ -1532,6 +1530,7 @@ function BuildManagement({
 
   function beginEdit(item: GearItem) {
     setDraft(itemToDraft(item))
+    setGearName(item.name ?? "")
     setError("")
     setEditingItemId(item.id)
     setPendingDeleteId(null)
@@ -1555,15 +1554,12 @@ function BuildManagement({
   function save() {
     const definition = selected.definition
     if (!definition) return
-    const baseAffix = normalizeDraftValue(draft.baseAffix, gearData.affixes, "affix", draft.relayed, draft.level)
+    const existingItem = inventory.items.find(item => item.id === editingItemId)
+    const baseAffix = normalizeDraftValue(draft.baseAffix, gearData.affixes)
     const additionalAffixDrafts = draft.additionalAffixes.filter(affix => affix.key || affix.value.trim())
-    const additionalAffixes = additionalAffixDrafts.map(affix =>
-      normalizeDraftValue(affix, gearData.affixes, "affix", draft.relayed, draft.level),
-    )
+    const additionalAffixes = additionalAffixDrafts.map(affix => normalizeDraftValue(affix, gearData.affixes))
     const hasAttunementDraft = Boolean(draft.attunement.key || draft.attunement.value.trim())
-    const attunement = hasAttunementDraft
-      ? normalizeDraftValue(draft.attunement, attunementData, "attunement", draft.relayed, draft.level)
-      : undefined
+    const attunement = hasAttunementDraft ? normalizeDraftValue(draft.attunement, attunementData) : undefined
     if (!baseAffix) {
       setError(t("ui.buildTab.baseAffixValueError"))
       return
@@ -1576,7 +1572,11 @@ function BuildManagement({
       setError(t("ui.buildTab.optionalAttributeError"))
       return
     }
-    if (attunement && !attunementOptions.includes(attunement.key)) {
+    const existingAttunement = existingItem?.attunement
+    const unchangedAttunement =
+      existingAttunement?.key === draft.attunement.key &&
+      savedValueToDraft(existingAttunement, attunementData).value === draft.attunement.value
+    if (attunement && !unchangedAttunement && !attunementOptions.includes(attunement.key)) {
       setError(t("ui.buildTab.attunementAvailabilityError"))
       return
     }
@@ -1591,8 +1591,12 @@ function BuildManagement({
       setError(t("ui.buildTab.duplicateAffixError"))
       return
     }
+    const existingName = existingItem?.name ?? ""
+    const enteredName = editingItemId === null ? "" : gearName
+    const name = enteredName === existingName ? existingName : limitGearName(enteredName)
     const item: GearItem = {
       id: editingItemId ?? createGearId(),
+      ...(name ? { name } : {}),
       ...(definition.weapon ? {} : { slot: selectedSlot }),
       definitionId: selected.definitionId,
       level: draft.level,
@@ -1603,7 +1607,7 @@ function BuildManagement({
         : {}),
       baseAffix,
       additionalAffixes: normalizedAdditional,
-      ...(attunement ? { attunement } : {}),
+      ...(attunement ? { attunement: unchangedAttunement ? existingAttunement : attunement } : {}),
     }
     onInventoryChange(current => ({
       ...current,
@@ -1615,6 +1619,12 @@ function BuildManagement({
     setEditingItemId(null)
     setDraft(newDraft())
     setError("")
+  }
+
+  function duplicate(item: GearItem) {
+    const copy = duplicateGearItem(item, createGearId())
+    onInventoryChange(current => ({ ...current, items: [...current.items, copy] }))
+    setPendingDeleteId(null)
   }
 
   function equip(item: GearItem) {
@@ -1670,9 +1680,11 @@ function BuildManagement({
     () => new Set(draft.additionalAffixes.map(affix => affix.key).filter(Boolean)),
     [draft.additionalAffixes],
   )
+  const gearNameField = useMemo(() => ({ value: gearName, onChange: setGearName }), [gearName])
+  const showGearSuggestions = useDeferredValue(editing)
   const gearSuggestions = useMemo(
     () =>
-      editing ? (
+      editing && showGearSuggestions ? (
         <GearSuggestions
           draft={draft}
           definitionId={selected.definitionId}
@@ -1683,9 +1695,14 @@ function BuildManagement({
           rotation={activeRotation}
           editingItemId={editingItemId ?? undefined}
         />
-      ) : undefined,
+      ) : (
+        <aside className="gear-suggestions" aria-label={t("ui.gearSuggestions.retune")}>
+          <output>{t("ui.gearSuggestions.calculating")}</output>
+        </aside>
+      ),
     [
       editing,
+      showGearSuggestions,
       draft,
       selected.definitionId,
       selectedSlot,
@@ -1704,6 +1721,7 @@ function BuildManagement({
         weapons={weapons}
         setup={setup}
         martialArtTags={martialArtTags}
+        pathId={pathId}
         pathTag={pathTag}
         locked={locked}
         inventoryLocked={inventoryLocked}
@@ -1748,6 +1766,7 @@ function BuildManagement({
                     usageCount={usageCounts.get(item.id) ?? 0}
                     onEquip={() => equip(item)}
                     onEdit={() => beginEdit(item)}
+                    onDuplicate={() => duplicate(item)}
                     onDelete={() => remove(item)}
                     deleting={pendingDeleteId === item.id}
                     onVisibilityChange={visible => reportVisibility(item.id, visible)}
@@ -1807,6 +1826,7 @@ function BuildManagement({
                 definitionId={selected.definitionId}
                 definitionName={gameText(selected.definition.name)}
                 editingExisting={editingItemId !== null}
+                nameField={editingItemId !== null ? gearNameField : undefined}
                 draft={draft}
                 error={error}
                 baseAffixOptions={baseAffixOptions}
