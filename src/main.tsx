@@ -1,11 +1,13 @@
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 
+import { applyCodexDeepLink } from "@/dreamstate/deepLink"
+
 import "./styles/index.css"
 import "@fontsource-variable/noto-sans/wght.css"
 import "@fontsource-variable/noto-sans-tc/wght.css"
 import "@fontsource-variable/noto-sans-kr/wght.css"
-import { applyCodexDeepLink } from "@/dreamstate/deepLink"
+import { CharacterMigrationGate } from "@/features/character/CharacterMigrationGate"
 
 import App from "./App"
 import { startDeploymentUpdates } from "./deploymentUpdates"
@@ -35,6 +37,8 @@ await initializeI18n()
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <CharacterMigrationGate>
+      <App />
+    </CharacterMigrationGate>
   </StrictMode>,
 )

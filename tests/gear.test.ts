@@ -2,9 +2,9 @@ import { readFile } from "node:fs/promises"
 
 import { build } from "esbuild"
 import ts from "typescript-classic"
-import { assert, describe, it } from "vitest"
+import { assert, describe, expect, it } from "vitest"
 
-import type { GearItem } from "@/gear"
+import { buildPresetInventory, defaultBuildPresets, parseGearInventory, type GearItem } from "@/gear"
 
 import { alias } from "../aliases"
 import { setupOf, weaponsOf, type ExportedBuildPayload, type SerializedBuildPayload } from "./helpers/buildStatePayload"
@@ -14,6 +14,16 @@ import { weaponPair } from "./helpers/weaponPair"
 
 // Ported from script/probe/check-gear.mjs.
 describe("gear", () => {
+  it.each([null, 42, { label: "Helmet" }])("ignores the invalid gear label %j without losing equipped items", name => {
+    const preset = defaultBuildPresets.find(candidate => candidate.id !== "empty")
+    assert(preset)
+    const inventory = parseGearInventory(buildPresetInventory(preset))
+    expect(Object.keys(inventory.equipped).length).toBeGreaterThan(0)
+    expect(parseGearInventory({ ...inventory, items: inventory.items.map(item => ({ ...item, name })) })).toEqual(
+      inventory,
+    )
+  })
+
   it("Gear inventory, equipped-effect, and persistence checks passed", async () => {
     // The build typechecks with TypeScript 7, whose package no longer exposes the
     // classic compiler API. These build-tool scripts keep using it via alias.
@@ -79,6 +89,33 @@ describe("gear", () => {
             { key: "minPhys", count: 2 },
           ]),
       "Build affix summaries must count and sort equipped base and additional affixes without counting attunements.",
+    )
+    const gearFixturePreset = gear.defaultBuildPresets.find(candidate => candidate.id !== "empty")
+    assert(gearFixturePreset !== undefined, "A non-empty default preset must be available for the gear test fixture.")
+    const namedPresetInventory = gear.buildPresetInventory(gearFixturePreset)
+    const presetItem = namedPresetInventory.items[0]
+    assert(presetItem !== undefined, "The default preset must provide a valid gear test fixture.")
+    const namedInventory = gear.parseGearInventory({
+      items: [{ ...presetItem, id: "named-helmet", name: "Boss Helmet for Raid", turnedAffixIndex: 0 }],
+      equipped: {},
+    })
+    const namedItem = namedInventory.items[0]
+    assert(namedItem?.name === "Boss Helmet for Raid", "A custom gear name must survive inventory validation.")
+    assert(namedItem !== undefined, "The named gear fixture must parse.")
+    const copiedItem = gear.duplicateGearItem(namedItem, "named-helmet-copy")
+    assert(
+      copiedItem.id !== namedItem.id &&
+        copiedItem.name === namedItem.name &&
+        copiedItem.turnedAffixIndex === namedItem.turnedAffixIndex &&
+        copiedItem.additionalAffixes !== namedItem.additionalAffixes &&
+        copiedItem.additionalAffixes[0] !== namedItem.additionalAffixes[0],
+      "Duplicating gear must create a separate item while preserving its retuned affix and values.",
+    )
+    const originalAffixValue = namedItem.additionalAffixes[0].value
+    copiedItem.additionalAffixes[0].value = originalAffixValue + 1
+    assert(
+      namedItem.additionalAffixes[0].value === originalAffixValue,
+      "Editing a duplicated affix must not mutate the original gear item.",
     )
     assert(
       gear.statRollsForLevel(breakthroughProfiles["17"].level) === gear.statRollsForLevel(96),
@@ -612,13 +649,7 @@ describe("gear", () => {
     }
     assert(invalidImportRejected, "Import must reject files without the build export format identifier.")
 
-    const damageStats = {
-      ...statDefinitions.emptyStats,
-      minPhys: 100,
-      maxPhys: 100,
-      singleTargetMysticDmgBoost: 0.1,
-      areaMysticDmgBoost: 0.2,
-    }
+    const damageStats = { ...statDefinitions.emptyStats, minPhys: 100, maxPhys: 100 }
     const damageContext = {
       stats: damageStats,
       attunement: {
@@ -646,27 +677,6 @@ describe("gear", () => {
       derivedStats: {},
       effects: [{ stat: {} }],
     }
-    const baselineDamage = damage.calculateDamageBreakdown(
-      { phyCoef: 1, attrCoef: 1 },
-      { ...damageContext, skillTags: ["Mystic"] },
-    ).total
-    const singleTargetDamage = damage.calculateDamageBreakdown(
-      { phyCoef: 1, attrCoef: 1 },
-      { ...damageContext, skillTags: ["Mystic", "SingleTargetMystic"] },
-    ).total
-    const areaDamage = damage.calculateDamageBreakdown(
-      { phyCoef: 1, attrCoef: 1 },
-      { ...damageContext, skillTags: ["Mystic", "AreaMystic"] },
-    ).total
-    assert(
-      Math.abs(singleTargetDamage / baselineDamage - 1.1) < 1e-9,
-      "Single-Target Mystic bonus did not apply only to its matching tag.",
-    )
-    assert(
-      Math.abs(areaDamage / baselineDamage - 1.2) < 1e-9,
-      "Area Mystic bonus did not apply only to its matching tag.",
-    )
-
     for (const tags of [["Mystic"], ["Mystic", "SingleTargetMystic"], ["Mystic", "AreaMystic"], ["MartialArt"]]) {
       const base = damage.calculateDamageBreakdown(
         { phyCoef: 1, attrCoef: 1 },
@@ -674,22 +684,10 @@ describe("gear", () => {
       ).total
       const boosted = damage.calculateDamageBreakdown(
         { phyCoef: 1, attrCoef: 1 },
-        {
-          ...damageContext,
-          skillTags: tags,
-          stats: { ...damageStats, singleTargetMysticDmgBoost: 0, areaMysticDmgBoost: 0, allMysticDmgBoost: 0.114 },
-        },
-      ).total
-      const unboosted = damage.calculateDamageBreakdown(
-        { phyCoef: 1, attrCoef: 1 },
-        {
-          ...damageContext,
-          skillTags: tags,
-          stats: { ...damageStats, singleTargetMysticDmgBoost: 0, areaMysticDmgBoost: 0 },
-        },
+        { ...damageContext, skillTags: tags, stats: { ...damageStats, allMysticDmgBoost: 0.114 } },
       ).total
       assert(
-        base > 0 && Math.abs(boosted / unboosted - (tags.includes("Mystic") ? 1.114 : 1)) < 1e-9,
+        base > 0 && Math.abs(boosted / base - (tags.includes("Mystic") ? 1.114 : 1)) < 1e-9,
         "All Mystic must boost every Mystic category and leave martial arts unchanged.",
       )
     }

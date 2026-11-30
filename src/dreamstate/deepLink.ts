@@ -31,6 +31,7 @@ export const codexPaths: Record<string, { pathId: PathId; presets: Partial<Recor
   },
   splendor: { pathId: "bellstrikeSplendor", presets: { max: "splendor-fully-relayed" } },
   umbra: { pathId: "bellstrikeUmbra", presets: { max: "umbra-fully-relayed" } },
+  bolt: { pathId: "bellstrikeBolt", presets: { max: "bolt-fully-relayed-hawkwing" } },
   might: { pathId: "stonesplitMight", presets: { max: "might-fully-relayed-max" } },
 }
 

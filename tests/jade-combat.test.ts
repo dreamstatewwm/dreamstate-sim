@@ -29,8 +29,8 @@ function input(steps: RotationStep[], blossoms = 0): TimelineBuildInput {
     eventDefinitions: {},
     dots: {},
     setupEffects: [],
-    innerWayRules: innerWayEffectRulesFor(selected, 19, "silkbindJade"),
-    innerWayConditions: [...innerWayConditionsFor(selected, undefined, "silkbindJade")],
+    innerWayRules: innerWayEffectRulesFor(selected, 19),
+    innerWayConditions: [...innerWayConditionsFor(selected, undefined)],
     weapons: ["vernalUmbrella", "inkwellFan"],
     initialResources: { Blossoms: blossoms },
     resourceMaximums: { Blossoms: 100 },
@@ -114,8 +114,8 @@ describe("Jade combat", () => {
       cast("StarReacherGrant"),
       cast("Observe"),
     ])
-    data.innerWayConditions = [...innerWayConditionsFor(ways, undefined, "silkbindJade")]
-    data.innerWayRules = innerWayEffectRulesFor(ways, 19, "silkbindJade")
+    data.innerWayConditions = [...innerWayConditionsFor(ways, undefined)]
+    data.innerWayRules = innerWayEffectRulesFor(ways, 19)
     data.skills = {
       ...data.skills,
       Mark: { castTime: 0, action: [{ type: "apply", target: "target", value: "JadeCombo", time: 0 }] },
@@ -220,7 +220,7 @@ describe("Jade combat", () => {
     expect(projectiles(boosted).damage).toBeGreaterThan(projectiles(plain).damage)
     expect(projectiles(boosted).hits).toBe(projectiles(plain).hits)
   })
-  it("funds Grounded's retained Soaring Spin on a passive dummy", async () => {
+  it("cancels Grounded's Leaping Toad and funds its Soaring Spin on a passive dummy", async () => {
     const fixtures = (await loadDpsSnapshotCases()).filter(entry => entry.id.startsWith("silkbindJade/jade-grounded/"))
     expect(fixtures).toHaveLength(18)
     for (const fixture of fixtures) {
@@ -244,14 +244,18 @@ describe("Jade combat", () => {
       expect(opener.actionStates[firstHit + 1].resources.Vitality).toBe(
         opener.actionStates[firstHit].resources.Vitality,
       )
-      const smolder = result.timeline.find(row => row.step.skill === "DragonsBreathSmolder2")!
-      const poet = result.timeline.find(row => row.step.skill === "DrunkenPoet5HitsCancel")!
-      expect(smolder.buffs.has("Intoxicated")).toBe(false)
-      const impacts = smolder.actions.flatMap((action, index) =>
-        action.type === "damage" && result.actionBreakdowns[`${smolder.id}:${index}`] ? [Number(action.time)] : [],
+      const toad = result.timeline.find(row => row.step.skill === "LeapingToad")!
+      expect(toad.debuffs.has("Exhausted")).toBe(true)
+      const impacts = toad.actions.flatMap((action, index) =>
+        action.type === "damage" && result.actionBreakdowns[`${toad.id}:${index}`] ? [Number(action.time)] : [],
       )
-      expect(new Set(impacts).size).toBe(2)
-      expect(poet.startTime).toBeCloseTo(smolder.startTime + Math.max(...impacts), 8)
+      expect(impacts).toHaveLength(2)
+      const cancel = result.timeline.find(
+        row => row.kind === "rotation" && row.rotationIndex === toad.rotationIndex! + 1,
+      )!
+      expect(cancel.step.skill).toBe("Deflect")
+      expect(cancel.startTime).toBeCloseTo(toad.startTime + Math.max(...impacts), 8)
+      expect(cancel.debuffs.has("ToadVenom")).toBe(true)
       const vitality = result.timeline
         .flatMap(row => [row, ...Object.values(row.actionStates)])
         .map(state => state.resourceRanges?.Vitality?.minimum ?? state.resources.Vitality)
@@ -528,7 +532,9 @@ describe("Jade combat", () => {
       )
       const casts = result.timeline.filter(row => row.kind === "rotation" && row.step.type === "skill")
       const flowers = casts.filter(row => row.step.skill === "UnfadingFlowerCancel")
-      for (const pursuit of casts.filter(row => row.step.skill === "MoonShatterSpring")) {
+      const pursuits = casts.filter(row => row.step.skill === "MoonShatterSpring")
+      expect(pursuits.map(row => row.buffs.has("Windrider"))).toEqual([true, true, false, true, true, true])
+      for (const pursuit of pursuits) {
         const previous = casts[casts.indexOf(pursuit) - 1]
         expect(pursuit.distance).toBe(Object.values(previous.actionStates).at(-1)?.distance ?? previous.distance)
       }
@@ -564,17 +570,29 @@ describe("Jade combat", () => {
       const jadebreakApplication = lastFanQ.actions.find(
         action => action.type === "apply" && action.value === "Jadebreak",
       )!
-      const jadebreakEnd =
-        lastFanQ.startTime + Number(jadebreakApplication.time) + Number(effectDefinitions.Jadebreak.duration)
-      // The stronger Peak/pursuit ending trades the last sub-second of JB for more damage.
+      const jadebreakRefresh = lastFanQ.startTime + Number(jadebreakApplication.time)
+      const jadebreakEnd = jadebreakRefresh + Number(effectDefinitions.Jadebreak.duration)
+      // The last Fan Q covers all Flower starts and expires during the final Pursuit.
       expect(result.anchorTime + result.duration - jadebreakEnd).toBeGreaterThan(0)
-      expect(result.anchorTime + result.duration - jadebreakEnd).toBeLessThan(1)
+      const lastPursuit = pursuits.at(-1)!
+      const finalHits = lastPursuit.actions.flatMap((action, index) =>
+        action.type === "damage" && result.actionBreakdowns[`${lastPursuit.id}:${index}`]
+          ? [
+              {
+                time: lastPursuit.startTime + Number(action.time),
+                jadebreak: lastPursuit.actionStates[index].buffs.has("Jadebreak"),
+              },
+            ]
+          : [],
+      )
+      expect(finalHits[0].time).toBeLessThan(jadebreakEnd)
+      expect(finalHits.at(-1)!.time).toBeGreaterThanOrEqual(jadebreakEnd)
+      expect(finalHits.map(hit => hit.jadebreak)).toEqual(finalHits.map(hit => hit.time < jadebreakEnd))
       for (const row of result.timeline)
         for (const [index, action] of row.actions.entries()) {
           if (action.type !== "damage" || !result.actionBreakdowns[`${row.id}:${index}`]) continue
           const hitTime = row.startTime + Number(action.time ?? 0)
-          expect(row.actionStates[index].buffs.has("Jadebreak")).toBe(hitTime < jadebreakEnd)
-          if (row.startTime + Number(action.time ?? 0) <= firstBone.startTime + 1.19 + 1e-9) continue
+          if (hitTime <= firstBone.startTime + Number(firstBone.effectiveCastTime) + 1e-9) continue
           expect(row.actionStates[index].debuffs.has("LingeringBone")).toBe(true)
         }
       expect(result.duration).toBe(60)

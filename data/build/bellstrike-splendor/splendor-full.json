@@ -8,7 +8,7 @@
       { "innerWay": "SwordMorph", "tier": "T6" },
       { "innerWay": "MountainsMight", "tier": "T6" },
       { "innerWay": "BattleAnthem", "tier": "T6" },
-      { "innerWay": "InsightfulStrike", "tier": "T6" }
+      { "innerWay": "YueYongFangYuan", "tier": "T6" }
     ],
     "weaponSets": { "Jadeware": 4 },
     "armorSets": {},
@@ -156,7 +156,7 @@
         "baseAffix": { "key": "maxPhys", "value": 90.6 },
         "additionalAffixes": [
           { "key": "maxPhys", "value": 90.6 },
-          { "key": "momentum", "value": 57.4 },
+          { "key": "maxBellstrike", "value": 51.4 },
           { "key": "allMartialArts", "value": 0.036 },
           { "key": "power", "value": 57.4 }
         ],

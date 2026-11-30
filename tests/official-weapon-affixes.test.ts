@@ -5,6 +5,149 @@ import { parseOfficialGearExport } from "@/officialGearImport"
 import type { WeaponId } from "@/types"
 
 describe("official weapon damage affixes", () => {
+  it("imports the tier-100 Mirage Veilbright with both Max Physical Attack rolls", () => {
+    const parsed = parseOfficialGearExport(
+      {
+        wearEquipsDetailed: {
+          1: {
+            exVo: {
+              baseAttrs: { MIN_W_ATK: 75, MAX_W_ATK: 175 },
+              baseAffixes: [
+                { equipmentDetails: [10123002, 85.164, 0.94, 3, true] },
+                { equipmentDetails: [10193008, 85.164, 0.94, 3, true] },
+                { equipmentDetails: [10193011, 48.316, 0.94, 3, true] },
+                { equipmentDetails: [10193005, 53.956, 0.94, 3, true] },
+                { equipmentDetails: [10193015, 0.06956, 0.94, 3, true] },
+                { equipmentDetails: [290701, 12.8, 1, 3, true] },
+              ],
+            },
+          },
+        },
+      },
+      ["strategicSword", "heavenquakerSpear"],
+    )
+    expect(parsed.warnings).toEqual([])
+    const merged = mergeImportedBuildState({ entries: [], activeBuildId: "", gearItems: [] }, parsed.exportValue)
+    expect(merged.state.gearItems).toMatchObject([
+      {
+        definitionId: "sword",
+        level: 100,
+        rarity: "Gold",
+        baseAffix: { key: "maxPhys", value: 85.164 },
+        additionalAffixes: [
+          { key: "maxPhys", value: 85.164 },
+          { key: "maxVoidAttack", value: 48.316 },
+          { key: "momentum", value: 53.956 },
+          { key: "swordDmgBoost", value: 0.06956 },
+        ],
+        attunement: { key: "physicalPenetration", value: 12.8 },
+      },
+    ])
+  })
+
+  it.each([
+    {
+      profile: { kongfuMain: 10306, kongfuSub: 21001, passiveSlots: [651, 652, 653, 654] },
+      innerWays: ["HarmonySong", "ZephyrWhispers", "InkAndStrings", "BladesWill"],
+    },
+    { profile: { passiveSlots: [0, 0, 0, 0] }, innerWays: ["", "", "", ""] },
+  ])("keeps the Drum damage roll when the dashboard lists Fan first (%j)", ({ profile, innerWays }) => {
+    const parsed = parseOfficialGearExport(
+      {
+        ...profile,
+        wearEquipsDetailed: {
+          1: { exVo: { level: 100, rarity: "Gold", baseAffixes: [[10113001, 53]] } },
+          2: {
+            exVo: {
+              level: 100,
+              rarity: "Gold",
+              baseAffixes: [
+                [10113001, 54],
+                [10193032, 0.05828],
+              ],
+            },
+          },
+        },
+      },
+      ["museflowWaistDrum", "willowbendFan"],
+    )
+    const { builds, gearItems } = parsed.exportValue
+    expect(parsed.warnings).toEqual([])
+    expect(gearItems.find(item => item.id === builds[0].equipped.leftWeapon)).toMatchObject({
+      definitionId: "ribbonAndDrum",
+      additionalAffixes: [{ key: "ribbonAndDrumDmgBoost", value: 0.05828 }],
+    })
+    expect(gearItems.find(item => item.id === builds[0].equipped.rightWeapon)?.definitionId).toBe("fan")
+    expect(builds[0].setup.innerWays.map(slot => slot.innerWay)).toEqual(innerWays)
+  })
+
+  it("keeps each Bolt spear's rolls attached to its martial art when main and sub are reversed", () => {
+    const parsed = parseOfficialGearExport(
+      {
+        kongfuMain: 20205,
+        kongfuSub: 20204,
+        passiveSlots: [751, 752, 753, 754],
+        wearEquipsDetailed: {
+          1: { exVo: { level: 105, rarity: "Gold", baseAffixes: [[10611002, 90]], suffix: 85 } },
+          2: { exVo: { level: 105, rarity: "Gold", baseAffixes: [[10611002, 91]], suffix: 85 } },
+        },
+      },
+      ["namelessSword", "namelessSpear"],
+    )
+    const { builds, gearItems } = parsed.exportValue
+    expect(parsed.warnings).toEqual([])
+    expect(builds[0].martialArts).toEqual(["jueyuXuanfengSpear", "boshanQuyueSpear"])
+    expect(gearItems.find(item => item.id === builds[0].equipped.leftWeapon)?.baseAffix.value).toBe(91)
+    expect(gearItems.find(item => item.id === builds[0].equipped.rightWeapon)?.baseAffix.value).toBe(90)
+    expect(builds[0].setup.weaponSets).toMatchObject({ HanMang: 2 })
+    expect(builds[0].setup.innerWays.map(slot => slot.innerWay)).toEqual([
+      "ShenDuanQingFeng",
+      "FuLiangYiYe",
+      "MingFeiTongPan",
+      "SuiXingQieTao",
+    ])
+  })
+
+  it("imports Global Bolt armor, including its tier-110 rolls and Shadecrest bonus", () => {
+    const parsed = parseOfficialGearExport(
+      {
+        kongfuMain: 20204,
+        kongfuSub: 20205,
+        wearEquipsDetailed: {
+          3: {
+            exVo: {
+              level: 110,
+              rarity: "Gold",
+              baseAffixes: [
+                [11143004, 0.14],
+                [309501, 0.092],
+              ],
+              suffix: 86,
+            },
+          },
+          4: {
+            exVo: {
+              level: 110,
+              rarity: "Gold",
+              baseAffixes: [
+                [11143005, 0.07],
+                [309504, 0.092],
+              ],
+              suffix: 86,
+            },
+          },
+        },
+      },
+      ["jueyuXuanfengSpear", "boshanQuyueSpear"],
+    )
+    expect(parsed.warnings).toEqual([])
+    expect(parsed.exportValue.builds[0].setup.armorSets).toMatchObject({ Shadecrest: 2 })
+    expect(parsed.exportValue.gearItems.map(item => item.attunement)).toEqual([
+      { key: "boltVariedComboBoost", value: 0.092 },
+      { key: "boshanQuyueSpearMartialBoost", value: 0.092 },
+    ])
+  })
+
   const elementalKeys = [
     "minBellstrike",
     "maxBellstrike",

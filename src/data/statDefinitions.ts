@@ -1,5 +1,5 @@
-import { DIRECT_CRIT_RATE_CAP } from "../calculations/statCaps"
-import type { CharacterStats, StatDefinition } from "../types"
+import { DIRECT_CRIT_RATE_CAP } from "@/calculations/statCaps"
+import type { CharacterStats, StatDefinition } from "@/types"
 
 export const combatStats: StatDefinition[] = [
   { key: "minPhys", label: "Min Physical Attack" },
@@ -106,20 +106,6 @@ export const defenseStats: StatDefinition[] = [
     showUnitInLabel: false,
     showUnitInInput: true,
   },
-  {
-    key: "singleTargetMysticDmgBoost",
-    label: "Single-Target Mystic Skill DMG Boost",
-    unit: "%",
-    showUnitInLabel: false,
-    showUnitInInput: true,
-  },
-  {
-    key: "areaMysticDmgBoost",
-    label: "Area Mystic Skill DMG Boost",
-    unit: "%",
-    showUnitInLabel: false,
-    showUnitInInput: true,
-  },
   { key: "umbrellaDmgBoost", label: "Art of Umbrella", unit: "%", showUnitInLabel: false, showUnitInInput: true },
   { key: "ropeDartDmgBoost", label: "Art of Rope Dart", unit: "%", showUnitInLabel: false, showUnitInInput: true },
   { key: "gauntletDmgBoost", label: "Art of Gauntlet", unit: "%", showUnitInLabel: false, showUnitInInput: true },
@@ -139,7 +125,9 @@ export const defenseStats: StatDefinition[] = [
 export const allStatDefinitions = [...combatStats, ...survivalStats, ...martialArtsStats, ...defenseStats]
 
 export const emptyStats = Object.fromEntries(allStatDefinitions.map(({ key }) => [key, 0])) as CharacterStats
+emptyStats.effectivePrecisionBonus = 0
 emptyStats.effectiveCritBonus = 0
+emptyStats.effectiveAffinityBonus = 0
 emptyStats.heavensWillRegen = 0
 emptyStats.physicalPenetration = 0
 emptyStats.formlessPenetration = 0

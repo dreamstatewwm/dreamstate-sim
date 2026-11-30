@@ -8,7 +8,7 @@ import { editorOptions, itemFromDraft, updateBuildInventory } from "@/dreamstate
 import { PieceForm } from "@/dreamstate/PieceForm"
 import { itemToDraft, newDraft, type GearDraft } from "@/features/build/GearEditor"
 import { GearSuggestions } from "@/features/build/GearSuggestions"
-import { officialImportForPath, officialImportPaths } from "@/features/build/officialImportReview"
+import { officialImportPaths } from "@/features/build/officialImportReview"
 import { gearDefinitionForSlot, mergeImportedBuildState, type BuildEntry, type GearItem, type GearSlot } from "@/gear"
 import { gameText, t } from "@/i18n"
 import { createOfficialGearBookmarklet } from "@/officialGearBookmarklet"
@@ -98,7 +98,8 @@ function PieceEditor(props: EditorProps & { open: NonNullable<EditorProps["open"
   )
   if (!definition) return null
   const save = () => {
-    const result = itemFromDraft({ draft, slot, editingItemId: editingItemId ?? null, options })
+    const existingItem = editingItemId ? gearItems.find(item => item.id === editingItemId) : undefined
+    const result = itemFromDraft({ draft, slot, editingItemId: editingItemId ?? null, existingItem, options })
     if ("error" in result) {
       setError(result.error)
       return
@@ -190,7 +191,7 @@ export function OfficialImportDialog(props: ImportProps) {
         setMessage(copy.wrongPath.replace("{path}", gameText(typedPathDefinitions[paths[0]].name)))
         return
       }
-      const reviewed = officialImportForPath(official.exportValue, props.pathId)
+      const reviewed = official.exportValue
       const result = mergeImportedBuildState(
         useGearStore.getState().buildState,
         Object.assign({}, reviewed, {

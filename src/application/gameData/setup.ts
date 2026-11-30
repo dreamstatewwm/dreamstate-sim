@@ -40,7 +40,7 @@ export type BreakthroughProfile = EnemyProfile & {
 }
 export const typedBreakthroughProfiles = breakthroughProfiles as Record<string, BreakthroughProfile>
 export const selectableBreakthroughs = ["18", "19", "20", "21", "22", "23", "24", "25"] as const
-export const defaultBreakthrough = "18"
+export const defaultBreakthrough = "19"
 export const defaultSettings: CalculatorSettings = {
   weapons: ["snowparting", "phalanxbane"],
   breakthrough: defaultBreakthrough,
@@ -131,6 +131,9 @@ export const typedDivinecraftDefinitions = divinecraftDefinitions as Record<stri
 export type ScriptDefinition = ArsenalDefinition & { description: string; image?: string; altersTimeline?: boolean }
 export const typedScriptDefinitions = scriptDefinitions as Record<string, ScriptDefinition>
 export const scriptDisplayOrder = [
+  "Voidsky",
+  "Soullink",
+  "Purewrath",
   "Wraithstrike",
   "Voidrot",
   "Convergence",

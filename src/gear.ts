@@ -11,7 +11,7 @@ import { activeBuildStorageKey, buildListStorageKey, legacyGearStorageKey } from
 import { readLegacyBuildSetup, readLegacyGearInventory } from "./application/persistence/legacy"
 import { canonicalAttunementKey, type AttunementTagFilter } from "./calculations/attunementStats"
 import type { AttunementStats } from "./calculations/damage"
-import { getPersistentItem } from "./persistentStorage"
+import { getPersistentItem, scopedStorageKey } from "./persistentStorage"
 import {
   buildExportInputSchema,
   gearInventoryInputSchema,
@@ -54,9 +54,21 @@ export type BuildSetup = {
 }
 export type BuildSetupOverrides = Partial<BuildSetup>
 
+export const gearNameMaxLength = 20
+
+export function limitGearName(name: string) {
+  return name
+    .trim()
+    .slice(0, gearNameMaxLength)
+    .replace(/[\uD800-\uDBFF]$/, "")
+    .trimEnd()
+}
+
 export type GearValue = { key: string; value: number }
 export type GearItem = {
   id: string
+  /** Optional user-defined label for this individual inventory item. */
+  name?: string
   slot?: GearSlot
   definitionId: string
   level: GearLevel
@@ -69,8 +81,7 @@ export type GearItem = {
   attunement?: GearValue
 }
 
-export function gearAffixKeyForLevel(key: string, level: GearLevel) {
-  if (level !== 100) return key
+export function canonicalGearAffixKey(key: string) {
   switch (key) {
     case "singleTargetMysticDmgBoost":
     case "areaMysticDmgBoost":
@@ -493,29 +504,54 @@ function parseGearItem(value: unknown): GearItem | undefined {
   if (candidate.attunement) {
     candidate.attunement = { ...candidate.attunement, key: canonicalAttunementKey(candidate.attunement.key) }
   }
-  if (isGearLevel(candidate.level) && candidate.additionalAffixes) {
-    candidate.additionalAffixes = candidate.additionalAffixes.map(affix => ({
-      ...affix,
-      key: gearAffixKeyForLevel(affix.key, candidate.level!),
-    }))
+  const level = isGearLevel(candidate.level) ? candidate.level : undefined
+  if (level !== undefined && candidate.additionalAffixes) {
+    const affixes = candidate.additionalAffixes
+    const savedKeys = new Set(affixes.map(affix => affix.key))
+    const lowerArmor = candidate.definitionId === "greaves" || candidate.definitionId === "bracer"
+    for (let index = affixes.length - 1; index >= 0; index--) {
+      const affix = affixes[index]
+      const key =
+        level === 115 && lowerArmor && affix.key === "singleTargetMysticDmgBoost"
+          ? "vsBossDmg"
+          : canonicalGearAffixKey(affix.key)
+      if (key === affix.key) continue
+      const retainedIndex = affixes.findIndex(other => other.key === key)
+      if (retainedIndex === -1) {
+        affixes[index] = { key, value: affix.value }
+        continue
+      }
+      if (!savedKeys.has(key) && affix.value > affixes[retainedIndex].value) {
+        affixes[retainedIndex] = { key, value: affix.value }
+      }
+      affixes.splice(index, 1)
+      const turnedIndex = candidate.turnedAffixIndex
+      if (turnedIndex !== undefined) {
+        const nextIndex = turnedIndex === index ? retainedIndex : turnedIndex
+        candidate.turnedAffixIndex = nextIndex > index ? nextIndex - 1 : nextIndex
+      }
+    }
   }
   if (typeof candidate.id !== "string" || !candidate.id) return undefined
   if (typeof candidate.definitionId !== "string") return undefined
   const definition = gearData.gear[candidate.definitionId]
-  const level = isGearLevel(candidate.level) ? candidate.level : undefined
   const rarity = candidate.rarity === "Purple" || candidate.rarity === "Gold" ? candidate.rarity : undefined
   const slot = gearSlots.includes(candidate.slot as GearSlot) ? (candidate.slot as GearSlot) : undefined
   if (!definition || !level || !rarity || (!definition.weapon && (!slot || !definition.slots.includes(slot))))
     return undefined
   const relayed = candidate.relayed === true
-  if (
-    !validGearValue(
-      candidate.baseAffix,
-      affixOptionsForGearDefinition(definition, "baseAffixes", level, relayed),
-      gearData.affixes,
-    )
-  )
-    return undefined
+  const baseAffixOptions = affixOptionsForGearDefinition(definition, "baseAffixes", level, relayed)
+  if (relayed && candidate.baseAffix && !baseAffixOptions.includes(candidate.baseAffix.key)) {
+    // A relayed copy can carry a base affix from a tier where it was offered.
+    for (const earlierLevel of gearLevels) {
+      if (earlierLevel >= level) break
+      if (affixOptionsForGearDefinition(definition, "baseAffixes", earlierLevel).includes(candidate.baseAffix.key)) {
+        baseAffixOptions.push(candidate.baseAffix.key)
+        break
+      }
+    }
+  }
+  if (!validGearValue(candidate.baseAffix, baseAffixOptions, gearData.affixes)) return undefined
   const additionalAffixes = candidate.additionalAffixes === undefined ? [] : candidate.additionalAffixes
   if (!Array.isArray(additionalAffixes) || additionalAffixes.length > 4) return undefined
   if (
@@ -542,8 +578,10 @@ function parseGearItem(value: unknown): GearItem | undefined {
         ? candidate.attunement
         : undefined
   if (candidate.attunement !== undefined && !attunement) return undefined
+  const name = typeof candidate.name === "string" ? candidate.name.trim() : ""
   return {
     id: candidate.id,
+    ...(name ? { name } : {}),
     ...(definition.weapon ? {} : { slot }),
     definitionId: candidate.definitionId,
     level,
@@ -592,7 +630,7 @@ export function parseGearInventory(value: unknown): GearInventory {
 
 export function loadGearInventory(): GearInventory {
   try {
-    const legacy = readLegacyGearInventory(localStorage)
+    const legacy = readLegacyGearInventory({ getItem: key => localStorage.getItem(scopedStorageKey(key)) })
     return legacy === undefined ? { items: [], equipped: {} } : parseGearInventory(legacy)
   } catch {
     return { items: [], equipped: {} }
@@ -713,7 +751,7 @@ function duplicateGearId(buildId: string, slot: GearSlot, usedIds: Set<string>) 
   return id
 }
 
-function cloneGearItem(item: GearItem, id: string): GearItem {
+export function duplicateGearItem(item: GearItem, id: string): GearItem {
   return {
     ...item,
     id,
@@ -754,9 +792,9 @@ export function duplicateBuildState(
       const presetItem = presetItemId ? presetInventory.items.find(item => item.id === presetItemId) : undefined
       if (!presetItem) return []
       const existing = [...current.gearItems, ...addedItems].find(
-        candidate => !equippedGearIds.has(candidate.id) && gearItemsExactlyMatch(candidate, presetItem),
+        candidate => !equippedGearIds.has(candidate.id) && gearValuesMatch(candidate, presetItem),
       )
-      const item = existing ?? cloneGearItem(presetItem, duplicateGearId(duplicate.id, slot, usedGearIds))
+      const item = existing ?? duplicateGearItem(presetItem, duplicateGearId(duplicate.id, slot, usedGearIds))
       if (!existing) addedItems.push(item)
       equippedGearIds.add(item.id)
       return [[slot, item.id]]
@@ -897,7 +935,7 @@ function comparableGearValue(value: GearValue) {
   return `${value.key}\u0000${value.value}`
 }
 
-function gearItemsExactlyMatch(left: GearItem, right: GearItem) {
+function gearValuesMatch(left: GearItem, right: GearItem) {
   if (
     left.definitionId !== right.definitionId ||
     left.level !== right.level ||
@@ -948,7 +986,9 @@ export function mergeImportedBuildState(
   const addedItems: GearItem[] = []
   for (const item of importedItems) {
     const existing = options.reuseIdenticalGear
-      ? [...current.gearItems, ...addedItems].find(candidate => gearItemsExactlyMatch(candidate, item))
+      ? [...current.gearItems, ...addedItems].find(
+          candidate => (candidate.name ?? "") === (item.name ?? "") && gearValuesMatch(candidate, item),
+        )
       : undefined
     if (existing) {
       gearIdMap.set(item.id, existing.id)
@@ -1028,6 +1068,15 @@ function currentPresetId(id: string) {
   }
 }
 
+function migratePresetBuildName(preset: BuildPreset, savedName: unknown) {
+  if (typeof savedName !== "string" || !savedName.trim()) return preset.name
+  if (preset.id === "wings-graduate" && savedName === "Graduate Build") return preset.name
+  const alignedName = savedName.includes(" Build ")
+    ? savedName.replace(" Build ", " ") + " Build"
+    : savedName + " Build"
+  return alignedName === preset.name ? preset.name : savedName
+}
+
 export function loadBuildState(): BuildState {
   try {
     const savedValue = getPersistentItem(buildListStorageKey)
@@ -1053,7 +1102,7 @@ export function loadBuildState(): BuildState {
       ) as { name?: unknown } | undefined
       return {
         id: preset.id,
-        name: typeof savedDefault?.name === "string" && savedDefault.name.trim() ? savedDefault.name : preset.name,
+        name: migratePresetBuildName(preset, savedDefault?.name),
         isDefault: true,
         presetId: preset.id,
         martialArts: [...preset.martialArts],

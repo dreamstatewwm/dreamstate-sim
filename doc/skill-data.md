@@ -230,15 +230,12 @@ resource units, or mode-specific behavior from a damage baseline alone.
 
 - Skill `byLevel` arrays use **level minus one**, including leading nulls.
   `aggregated` contains level-independent values. Implemented offensive
-  Mystics use **level 76** (array index 75). Smolder, Dragon Head - Tide,
-  and Ghostly Steps - Umbra use their established enlightenment baseline,
-  not the regular curve. In the current schema-2 Mystic export, those known
-  baselines are normal-variant `unassignedLevels` rows 171 at level 71 and
-  176 at level 76. Row 171 reproduces the confirmed prior values before
-  importing row 176; this is a narrow exception to ignoring `versions`, not
-  a generic fallback for unidentified source routes. Ghostly Steps has the
-  same values at both levels. Preserve each authored hit multiplier when
-  replacing coefficients and flat bonuses. Martial-art coefficients resolve from the normal
+  Mystics use **level 81** (array index 80) from the November 26 Global export.
+  Smolder, Dragon Head - Tide, and Ghostly Steps - Umbra use their established
+  Enlightenment baselines from normal-variant `unassignedLevels` row 181.
+  Row 176 reproduces the level-76 values for these routes. Ghostly Steps has
+  identical damage values at levels 76 and 81. Preserve each authored hit
+  multiplier when replacing coefficients and flat bonuses. Martial-art coefficients resolve from the normal
   curve's `SKILL_POWER_PRO_ATK` / `SKILL_POWER_PRO_HEAL`, with
   `SKILL_ADD_W_ATK` as `phyBonus` and `SKILL_ADD_WX_PRO_ATK` as `attrBonus`,
   read at **level 100** (array index 99) unless the value is `aggregated`.
@@ -271,13 +268,13 @@ not a second catalog of current values:
 - Smolder's tick factor remains **0.0532**, confirmed by observed damage;
   the exported **0.045** conflicts with that evidence. DOT flat bonuses remain
   inactive under the current damage formula.
-- Dragon Head - Tide retains its confirmed enlightenment route. Its level-76
-  pre-multiplier physical/attribute coefficient is **16.3600856603774** and
-  physical bonus is **2596.71698113208**, followed by the existing upgrade/
+- Dragon Head - Tide retains its confirmed enlightenment route. Its level-81
+  pre-multiplier physical/attribute coefficient is **16.3610290566038** and
+  physical bonus is **2709.92452830189**, followed by the existing upgrade/
   enlightenment factors. The source's level-71 row reproduces the previously
   confirmed 16.3591422641509 / 2483.50943396226 baseline; the regular curve
   is a different route and must not replace it.
-  Its unconditional `NoAbrasion` modifier prevents Abrasion on every combat path,
+  Its unconditional outcome-rate conversion prevents Abrasion on every combat path,
   independently of Deluge's Mystic Precision talent.
 - Panacea's extra **Mystic Precision Enhancement** talent is intentional despite
   its absence from the rank-13 source list; see the talent audit.
@@ -492,8 +489,8 @@ use `resolveAt: "skillStart"`.
 
 | Type                                            | Important semantics                                                                                                                                                                                                                                                                        |
 | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `damage`                                        | Independent `phyCoef` and `attrCoef`; omitted coefficients are zero. `attrBonus` applies only to the primary attribute. `rateRoute` selects the outcome set and `averageAttack` pins the attack to the range average; see [damage formula](damage-formula.md#per-outcome-damage).          |
-| `heal`                                          | Uses `phyCoef` and `silkbindCoef`; restores Self HP and reports excess as overhealing. Always resolves at the average of each attack range and rolls the healing route. `HOT` identifies healing over time.                                                                                |
+| `damage`                                        | Independent `phyCoef` and `attrCoef`; omitted coefficients are zero. `attrBonus` applies only to the primary attribute. `rateRoute` selects the outcome set and `averageAttack` pins the attack to the range average. See [damage formula](damage-formula.md#per-outcome-damage).          |
+| `heal`                                          | Uses `phyCoef` and `silkbindCoef`; restores Self HP and reports excess as overhealing. Uses mean attack for expected healing and separate channel rolls when sampled. `HOT` identifies healing over time.                                                                                  |
 | `apply`                                         | `value` is an effect ID; `target` is `self`, `target`, or `player`. Default stack is one, capped by the definition. Action duration overrides definition duration. A `target` application before the fight-start anchor is rejected.                                                       |
 | `consume`                                       | Removes one stack by default, or all with `stack: "all"`. `value: { operator: "first", operand: [...] }` selects the first available effect.                                                                                                                                               |
 | `extend`                                        | Adds `duration` to an existing expiry; missing, expired, or permanent states are unchanged. Use `duration`, not `extension`.                                                                                                                                                               |
@@ -545,12 +542,20 @@ skill-start notifications. `waitForRequirement: true` requires a silent,
 unconditional prefix; see [readiness after charging](rotation-event-loop.md#readiness-after-charging).
 
 `attackResponse` declares `onSuccess`, optional `endMargin`, `durationFrom`, and
-`perAttack`. An incoming hit within the window is avoided and triggers success
+`perAttack`. Use `starts` with `duration` to give a cast independent windows at
+fixed offsets in seconds. Their lengths are independent of blocking cast time.
+An incoming hit within a window is avoided and triggers success
 at impact, preserving the defensive cast's attribution/context. Default success
-is once per cast; `perAttack` permits every positive incoming hit. No incoming
+is once per window; `perAttack` permits every incoming hit. No incoming
 attack means no success reward. `durationFrom` shares a response window without
 forcing the same blocking cast duration. Full alignment rules are in the
 [event-loop reference](rotation-event-loop.md#incoming-attack-readiness-and-success).
+
+Rippling Dew uses the November 23 normal action data for skill `21001105`.
+Each modeled route includes the 0.566-second QTE window start and the drumbeat
+window starts for that rhythm. Each window lasts 0.5 seconds. The rotation
+selects the rhythm and uses the exported beat clocks as fixed offsets. Toneflux
+uses those offsets with its existing zero blocking cast time.
 
 ## Effects and Inner Ways
 
@@ -1284,25 +1289,20 @@ Qi thresholds follow that depletion duration: 11.652722557 / 17.479083835 /
 next 40% threshold falls beyond Battle End. Retiming these estimates does not
 change DPS for any supported Grounded build at breakthroughs 18/19.
 
-Hybrid uses five pursuits. An ordinary pursuit replaces a charged-light/Deflect
-filler pair after the third Flower, and Peak cancel/pursuit replaces the final
-charged-light/Fan-Q/pursuit ending. All six Flower activations and their Deflect
-follow-ups remain. The last Peak starts in melee, so its preliminary hit lands;
-the earlier ranged Peaks retain their gap-close behavior.
-All Flower activations start with Jadebreak, but replacing the final Fan Q lets
-Jadebreak expire at 59.470005198s. The last pursuit contact and two final Flower
-projectiles land without it. The accepted DPS already includes this short loss
-of coverage; restoring Fan Q to the ending was not the selected candidate.
+Hybrid lands five five-hit Pursuits and one ordinary Pursuit while keeping its
+two Spring Away holds and six Flower activations. Charged Fan light applies
+Lingering Bone at 9m before the first Peak cancel. The first and fourth Flower
+windows use Peak to return to melee and immediately start a five-hit Pursuit.
+The third Flower window uses the shorter three-hit Pursuit before the refill.
+The fourth Flower breaks Qi at 35.984s. After the first Pursuit during
+exhaustion, one-hit Dragon's Breath / Deflect and five-hit Poet lead into a full
+Fan Q and another five-hit Pursuit. The final Peak starts in melee and lands
+its preliminary hit. All six Flowers start with Jadebreak and cancel into
+Deflect. The last Fan Q's Jadebreak expires during the final Pursuit.
 
-At 40ms ping, the minimum observed pursuit gaps are 8.008576347s for Grounded
-and 7.110994872s for Hybrid, both above the six-second cooldown. Peak's minimum
-gaps are 14.233465927s and 19.677718734s, above its shared twelve-second cooldown.
-Both sequences have no cooldown waits across all nine builds at breakthroughs
-18/19. Existing requirement waits for Flower mode remain. These are constrained
-local improvements, not a claim of an exhaustive global optimum or a rule to
-cast pursuit immediately on cooldown. Flying and the 30-second IV preset retain
-their existing sequences. Accepted numerical results are recorded in
-[DPS snapshots](dps-snapshots.md).
+At 40ms ping, all nine Hybrid builds at breakthroughs 18/19 fit these casts in
+60 seconds with no cooldown waits. The simulator retains its requirement waits
+for Flower mode.
 
 Peak's Springless Silence uses the October 30 13:23 export's resolved action 20302101. The full variant uses its 1.1133333333333333s interruption boundary;
 Cancel ends at the 0.557581475s main contact/Windrider application and must be
@@ -1628,8 +1628,9 @@ Remaining mechanics:
 Damage actions may declare `modifier` using the same requirement/effect structure
 as skill modifiers. These resolve against each hit's live state, and participate
 in the effect cache identity, so a third-hit modifier cannot leak into earlier
-hits. `GuaranteedAffinity` forces the Affinity outcome; `NoAbrasion` resolves
-rates with full precision while preserving Affinity and Critical inputs.
+hits. `GuaranteedAffinity` forces the Affinity outcome. Abrasion immunity
+uses `convert` with `from: "abrasionRate"`, `to: "normalRate"`, and `ratio: 1`.
+The optional `fraction` limits how much of the source rate is transferred.
 
 Mountain's Might T1 applies Qi Imbalance on damaging Splendor Martial Art hits;
 Sword Q cancel uses this same hit trigger. Spear Q and its cancel restore
@@ -1737,6 +1738,81 @@ and full FA2 connects directly into FA3 instead of using Rodent-only casts and
 dodge resets.
 
 ### Bamboocut Dust definitions
+
+#### Cyclone Waltz and Dummy 1 Min (20 November 2026)
+
+`dust-dummy-1-min` retains its opener and three fourteen-throw Scarlet Spin
+batches. After the first batch it channels Cyclone Waltz to converted-charge
+depletion, returns, casts two Bubbles and Burn and Bury. The required opening
+0.5-second movement delay remains. The second batch breaks
+Qi immediately after its first forward hit, then channels Cyclone for 3.11 seconds
+to land its terminal hit before Return,
+Burn and Bury, Flute Cancel and Deflect. The third batch leads into a 2.816-second
+Cyclone, Deflect and Burn and Bury, with Battle End fixed at 60 seconds. The
+final Cyclone spends all five converted Chime charges; its ninth ordinary hit
+at 3.1 seconds is intentionally omitted. Burn and Bury lands at
+59.98463170163172 seconds. The 100% PC preset is unchanged.
+
+Scarlet Spin has a 20-second cooldown from cast start, exported on its opening
+skill `20603202` (normal layer 0); continuation stages have no cooldown. The
+parent skill declares this cooldown so the shared scheduler inserts a wait
+before an early batch. At 30 ms ping, Dummy 1 Min starts its batches at 1.976,
+22.26031585081586 and 42.26031585081586 seconds. The second starts 0.28431585081586
+seconds after readiness; the third starts exactly on cooldown. All fourteen
+throws in each batch still land before Battle End.
+
+The user-confirmed second Qi break attaches after the last landed ordinary
+Cyclone hit, at 59.114631701631716 seconds. The ordinary hit depletes Qi; its
+subsequently resolved same-contact Phantom Chime bonus observes Exhausted,
+following the existing after-hit attachment ordering. The first break stays on the second Scarlet
+Spin's first forward hit, at 22.706641446882482 seconds.
+Both ramps use estimated linear depletion between these observed break anchors:
+the opening 60%/40% crossings are 9.08265657875299/13.623984868129485 seconds.
+After ten seconds of Exhausted and four seconds of Qi immunity, the second
+ramp starts at 36.70664144688248 seconds and crosses 60%/40% at
+45.66983754878217/50.15143559973202 seconds. The stored crossing ratios are
+0.5999/0.3999 to satisfy strict low-Qi predicates. These are authored encounter
+markers, not simulated per-hit Qi damage. This sequence supersedes the older
+regular-preset Qi anchors described below.
+
+The 17 November export's `20603102.timings.phantomChime` resolves the
+single-target nominal sequence. Ordinary hits occur at `0.706 + 0.3n`, `n=0..7`.
+Phantom Rally T3 converts the target's Chime charges after the first hit into a
+ten-second self buff, capped at five, and suppresses conversion for 19.9 seconds.
+The target debuff is removed 0.01 seconds later. Each outgoing qualifying hit
+requests one bonus when its 0.4-second cooldown allows and consumes one charge
+after 0.01 seconds. Bonus settlement resets that cooldown at most once per
+one-second marker. Existing tracked effects, triggered skill cooldowns, clearCD
+and authored channel durations model this sequence without a separate damage formula.
+Conversion copies one through five charges using explicit threshold applications.
+
+Five newly converted target charges produce bonus hits at 1.006, 1.306, 1.906,
+2.506 and 2.806 seconds, then depletion at 2.816 seconds. The first preset channel stops at depletion, canceling the
+3.1-second terminal hit. The second holds for 3.11 seconds to land that hit
+before Return, using part of the third Scarlet Spin's cooldown wait without
+delaying it. The final channel continues until Battle End, which
+clips its terminal hit after the third Scarlet Spin's cooldown wait. Return is a separate skill with a
+0.24-second hit and 0.65-second recovery; it cannot spend converted charges.
+`CycloneWaltzReturnNoHit` retains the same recovery and removes Phantom Umbrella
+at 0.2 seconds, but has no damage contact. The regular Dummy 1 Min preset uses
+this variant for both returns at 9m. Ordinary Waltz and hitting Return damage
+share the Cyclone Waltz breakdown category; converted-charge damage has its own
+Cyclone Waltz - Phantom Chime category.
+Ordinary full-channel recovery is 3.95 seconds. Rotation ping is paid between
+ordered casts, in addition to these nominal clocks. The preset places the
+character near the target for Cyclone and back at nine metres after Return.
+Return destroys the replacement phantom; subsequent Bubbles/Spin can summon anew.
+
+Ordinary and return hits use the exported normal level-100 coefficients
+`0.28129176`, physical flat `77.922` and attribute flat `42.402`.
+The additional calcpoint `2060310204` is explicitly **CN fallback**: fixed level
+100, coefficient `3.4717992`, physical flat `961.74`, attribute flat `523.34`.
+Its five charges are separate activations, not a stack-count damage multiplier.
+Global action/Lua clocks and the accepted Global Android newest-listener-first
+dispatcher establish the timing; the Global calcpoint table lacks the bonus
+definition. Source evidence: the datamine repository's
+`reports/cyclone-phantom-chime.md` and `reports/cyclone-dispatch-queue.json`.
+These are nominal eligible-contact clocks, not measured network/input latency.
 
 Dust implements only the skills its rotations cast. The rotations live at
 `data/rotation/bamboocut-dust/`, and each is the subject of its own DPS snapshot,
@@ -2508,7 +2584,7 @@ now apply to Current; the Global 2.4 preview selection has been retired.
 | Might conversions                | Thundercry selects .132 Defense per steady Constitution when Constitution exceeds Power, otherwise .264 Max Physical Attack per steady Power. Stormbreaker selects 10 HP per Constitution or .264 Min Physical Attack per Power. Ties select Power. The old max-stat conversion is replaced. All recovered rank 1–21 input caps are represented without changing Global rank availability. Conditional formulas freeze against the same raw talent snapshot as existing STEADY formulas.                                                                            |
 | Formless T2                      | Celestial Vigor, Blade's Will and Volutefit use the complete curve1421 world-level mapping, including empty levels 1–4, instead of curve1521. Other tier effects remain intact.                                                                                                                                                                                                                                                                                                                                                                                     |
 | Peerless Stance                  | The three-second non-boss buff is not granted by Daunting Strike or either Qiankun's Lock route against any supported practice target: Dummy, DummyAttack and Boss all have boss classification. Only Vagrant's charge phase runs at 1.5× speed; the .2-second opening and release clocks remain intact. Sword Morph admits the three-wave route without Shield while Peerless is active, and that release consumes it. The absent Legion Crusher action route is not fabricated.                                                                                   |
-| Vile Condemned                   | An End charging prefix conditionally reduces the existing authored charge by .32 seconds (.40→.08 gate), only with Soaring High, at least three Heaven's Will and no End cooldown at entry. The other charge branch retains its original timing. Existing overhead and hit clocks remain unchanged.                                                                                                                                                                                                                                                                 |
+| Vile Condemned                   | The modeled immediate-release prefix is .643 seconds, or .323 seconds when Soaring High is active, at least three Heaven's Will are available, and End is off cooldown at entry. The fast route shortens the .40-second gate to .08 seconds. Release-relative hit clocks are unchanged.                                                                                                                                                                                                                                                                             |
 | Dreamwrought Bubbles             | The charge threshold reduction removes .14 seconds from the retained .743-second charge, producing .603 seconds including existing .003-second overhead. Continuous drain is 14 Endurance/second after the unchanged .24-second opening. The hold-drain buff is bounded to 1.3 seconds; the preset uses the threshold release. Delicate still skips charging. Release recovery is 1.0 second in the changed Global route; authored hit clocks remain unchanged.                                                                                                     |
 | General's Bane                   | The regular faster Q branch uses .615384615 seconds and Slash uses .576923077 seconds; the slower .708-second Q2 is unchanged. Alternate faster animation branches are not globally substituted. Strength's prep delay absorbs the Q reduction to retain Drink's countdown placement.                                                                                                                                                                                                                                                                               |
 | Seasonal Edge branch definitions | Spring restores 10 Endurance on application and 5 per qualifying hit, capped at 40 additional Endurance; Winter reduces incoming damage by 10% and adds 50% Endurance cost to Dodge (class13), Jump (classes21/22/23) and Sprint. Explicit branch-buff applications use these rules. The random-outcome evaluator still supports damage and Yield Vitality, not Spring/Winter Endurance budgeting; these resource consequences must not be claimed for automatically sampled/expected Seasonal windows. The unknown continuous-control threshold remains untouched. |
@@ -2846,12 +2922,25 @@ The name describes the refill requirement: the accepted four-Blossom pulses
 actually grant 36 before the cap. It omits the third hit and its resource grant
 at 0.7442s. The existing two-hit variant still ends at 0.53s and grants 32.
 
-Grounded opens with Fan Q [Miss]. Fan Q grants Jadebreak and Windrider while its charge recovers normally. The first Umbrella Q hit starts the clock. The opener uses Q / Heavy / two-hit Colorful Phoenix / Q. Light VC grants 28 Blossoms by its second impact at 0.4442s and 32 after the 0.53s pulse. The second Q fills Blossoms to 100 and benefits from Mistwillow on builds using the set. Toad enables the three-hit pursuit
-in the first UF window and full Fan Q enables the five-hit pursuit in the
-second. Flute cancel follows Forsaken Fame in the third UF window. Q / Heavy / Phoenix refills the fourth UF, which breaks Qi at 28.331s. Saving the Q charge lets the final Umbrella Q start as soon as UF mode ends and input latency clears. Fan Q,
-two-hit Smolder, and five-hit Poet / Deflect follow during exhaustion. Smolder starts sober, so Poet can follow its second impact directly.
-Every UF cancel has an immediate Deflect. Single-Q refills start the fifth
-and seventh UFs at about 60 Blossoms. Poet's fifth hit refunds 4 Vitality. An extra Forsaken Fame cancel / Deflect after the seventh UF fills the time before the final two-hit Soaring Spin on the passive dummy.
+Grounded opens with Fan Q [Miss] to grant Jadebreak and Windrider while its
+charge recovers. The first Umbrella Q hit starts the clock. The Q / Heavy /
+two-hit Colorful Phoenix / Q opener fills Blossoms to 100 and lets the second Q
+benefit from Mistwillow. Light VC grants 28 Blossoms by its second impact at
+0.4442s and 32 after the 0.53s pulse.
+
+The one-minute sequence lands seven five-hit Pursuits. Forsaken Fame marks the
+target for the first Peak cancel and Windrider Pursuit. Full Fan Q enables the
+second, fourth, and sixth Pursuits. Flute cancel follows the third Pursuit.
+The fourth UF breaks Qi at 29.455s. Its Fan Q leads directly into Pursuit during
+exhaustion. Leaping Toad cancels into Deflect on the lunge hit. The first
+charged Fan light cancels into Deflect and the second cancels into Peak, which
+enables another five-hit Pursuit before the fifth refill. The fifth UF window
+still funds two-hit Soaring Spin on a passive dummy.
+
+Every UF cancel has an immediate Deflect. Single-Q refills start the fifth and
+seventh UFs at about 60 Blossoms. Two Forsaken Fame cancel / Deflect pairs
+maintain Lingering Bone through the sixth UF and the seventh refill. Peak
+cancel enables the final Pursuit, whose five hits land before the 60s cutoff.
 
 Forsaken Fame [Cancel] ends at its 1.19-second damage hit, retaining Lingering
 Bone and the 10-Endurance grant at that same timestamp. It saves 0.44 seconds
@@ -2901,6 +2990,33 @@ Deflect casts have no success reward. Quick Drink's unmarked-gain semantics and
 Drunkslay's Eonpour-refresh lifecycle remain provisional.
 
 ## Bellstrike Bolt preview
+
+### November 26 Global export
+
+The Global export `2026-11-26_02-33-02-122_+0000-xgBtPW` supplies the display
+names Trialedge Spear, Peakwane Spear, and their authored skills. Runtime IDs
+and saved selections retain their existing keys. Inner Way IDs 751–754 and 83
+now have Global source text. Their Solo Level 17–25 T2 amounts match the
+existing runtime tables. The exported cumulative character talent totals at
+142 points match the existing Solo Level 19 entry in `data/system.json`.
+
+Sacred Sunderpoint's Clear Law and Noble Path use `buff_passive_data` rows
+4040101–2 and 4040111–2. The Global T1 and T3 text confirms that the base and
+non-player rows add together. NPC damage therefore receives 20% for an ordinary
+cross-VC buff and 30% for Pierce during Lethal. The Pierce rows are 4040131–2
+and 4040141–2. The bonus remains in the existing HP-damage category.
+
+The Global Frostgleam name uses the saved `HanMang` set key. Shadecrest (set 86) uses the exported level-scaled two-piece Physical Defense bonus. On the
+Bolt pair, its four-piece bonus adds 5% direct incoming damage reduction.
+A Dual-Weapon cast adds another 10% for five seconds on a shared 20-second
+cooldown through the existing set and buff mechanisms.
+
+Use each export route's hit and recovery evidence independently. The latest
+export preserves Cyclone Waltz's hit clocks but omits its full-channel end and
+interrupt values. It does not resolve the selector for Castlink's additional
+0.810-second route. The previously curated clocks remain the runtime evidence.
+
+### Original preview evidence
 
 Bolt (霆 in Chinese) follows Umbra with a Preview badge. It is selectable and
 restorable without Dev mode. Its martial arts are 決獄懸鋒槍
@@ -3071,8 +3187,9 @@ mode-end routes share that same marker, including comparisons without 神斷青�
 
 The global **Soul-Shaken + Shattered Stone (Umbra)** control retains the persisted
 `soulShaken` key. Enabling it initializes permanent maximum-stack Soul-Shaken and
-single-stack Shattered Stone together. Shattered Stone uses `defenseBonus: -0.05`
-to reduce target Physical Defense for all attackers. Sweep All applies Shattered Stone on its Spring Surge and River Flow hit (including
+single-stack Shattered Stone together. The global Shattered Stone selection
+averages its `defenseBonus: -0.05` over 10/12 uptime, reducing target Physical
+Defense by 4.166666…% for all attackers. Sweep All applies Shattered Stone on its Spring Surge and River Flow hit (including
 Empowered River Flow), after damage resolves. The single-stack debuff lasts 10
 seconds and refreshes on reapplication. Water Drop does not apply it. A global
 Shattered Stone selection stays permanent and does not stack with rotation applications.
@@ -3090,3 +3207,25 @@ POST and full action end are recovery markers beyond the chosen interrupt.
 The cast duration and action hit times each switch directly on `currentWeapon`.
 One segmented modifier selects the buff-dependent umbrella sword-animation branch,
 shifting its hit by -0.008s and its cast duration by -0.246s.
+
+### Level-100 consumable scripts
+
+Voidsky (230019), Soullink (230020), and Purewrath (230021) use the Global
+layer-0 records in `local/datamine/2026-11-13_22-03-37-422_+0000-ObxwZA/`:
+`wwm-consumables-script.json`, `buff.json`, and `buff_passive_data.json`.
+Voidsky/Soullink apply buffs 109588/109589 after damage, at most once per
+60 seconds. Each stack grants 3.5% Critical/Affinity DMG; stacking refreshes the
+120-second duration and caps at three stacks. The triggering hit is unbuffed.
+Purewrath's passive 1095911 counts each 120 Vitality spent and applies 109590:
+4% Mystic damage per stack, up to three, with the same refreshed duration.
+The hidden counter preserves spending remainders across casts and buff expiry.
+Its tooltip's 30-minute cooldown is not implemented: neither its Global owner
+buff nor its spending passive defines one; 1800 seconds is the consumable lifetime.
+Vitality spending events use the same full cost as the existing consumption
+ledger, including with an empty or unlimited meter. The shared finite-Vitality
+DPS adjustment remains separate. These scripts rebuild comparison timelines.
+Script and Divinecraft selector icons are copied from the named PNGs in
+`local/datamine/2026-11-17_01-57-44-942_+0000-jLQVtC/image/script/`.
+Scorching Flame and Cinder Ash map to Fire-Water and Fire-Poison; Deep Pool
+and Vast Ocean map to Water-Fire and Water-Poison; Viper's Fire and Condensed
+Malice map to Poison-Fire and Poison-Water. Fire uses the plain Fire Oil icon.

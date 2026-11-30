@@ -1,5 +1,60 @@
 # DPS regression snapshots
 
+## Dust closing Burn and Bury acceptance (November 20, 2026)
+
+The user accepted 30 ms ping and the closing 2.816-second Cyclone Waltz →
+Deflect → Burn and Bury sequence. Both earlier Bubbles and the required
+0.5-second movement remain. All fifteen converted Chime bonuses and all four
+Burn and Bury hits land; the final Burn lands at 59.98463170163172 seconds.
+The estimated Qi ramps follow the retimed break anchors. Duration stays at
+60 seconds. Only the six regular Dust cases are refreshed; the 100% PC preset
+and every other accepted case remain unchanged.
+
+| Build                  | Solo Level |     Previous DPS |     Accepted DPS |
+| ---------------------- | ---------: | ---------------: | ---------------: |
+| dust-full-min          |         18 | 86614.8510146134 | 87242.5191134961 |
+| dust-full-min          |         19 | 91009.7433896777 | 91671.8354507664 |
+| dust-fully-relayed-max |         18 | 81222.1174044142 | 81778.4991671883 |
+| dust-fully-relayed-max |         19 | 85662.4350825435 | 86250.7001196813 |
+| dust-fully-relayed-min |         18 | 83363.8359202554 | 83933.5203060021 |
+| dust-fully-relayed-min |         19 | 87235.2066943378 | 87832.8569133603 |
+
+## Dust Cyclone rotation acceptance (November 17, 2026)
+
+Only `bamboocutDust/dust-dummy-1-min` changes. The requested sequence retains
+three fourteen-throw batches, replaces the fillers with Cyclone depletion and
+two teleport returns, uses two Bubbles and Flute Cancel, and breaks Qi on the
+second batch's first forward hit and on the last landed hit of the final Cyclone
+at 59.8346317016317 seconds. Both Qi ramps are recalibrated to these anchors,
+with ten seconds of Exhausted and four seconds of immunity before the second
+ramp. The first Cyclone contributes eight ordinary
+hits; the second holds for 3.11 seconds and also lands its terminal hit. Battle
+End clips the final channel's terminal hit. Each spends five
+separate Phantom Chime bonuses. All four Burn and Bury connections
+land, and duration remains 60 seconds. Scarlet Spin now enforces its exported
+20-second cooldown, keeping the third batch exactly 20 seconds after the second. Bonus damage uses the explicitly
+documented CN fallback; see the Cyclone section in `skill-data.md`.
+
+The user accepted the following results on 17 November 2026. Only the six
+`bamboocutDust/dust-dummy-1-min` cases are refreshed. The 100% PC preset and
+every other rotation retain their accepted values.
+
+| Build                  | Solo Level |      Previous DPS |      Accepted DPS |    Previous damage |   Accepted damage |
+| ---------------------- | ---------: | ----------------: | ----------------: | -----------------: | ----------------: |
+| dust-full-min          |         18 | 78140.20981589983 |  86970.4431015344 |   4688412.58895399 | 5218226.586092064 |
+| dust-full-min          |         19 | 82038.01465667303 | 91383.77734808942 |  4922280.879400382 | 5483026.640885365 |
+| dust-fully-relayed-max |         18 | 73676.43364195916 | 81536.48199988695 |  4420586.018517549 | 4892188.919993217 |
+| dust-fully-relayed-max |         19 | 77657.32295867709 | 85994.02082397901 | 4659439.3775206255 |  5159641.24943874 |
+| dust-fully-relayed-min |         18 | 75630.18059195996 | 83685.26993989614 |  4537810.835517597 | 5021116.196393768 |
+| dust-fully-relayed-min |         19 | 79092.05233583879 | 87571.44407882044 |  4745523.140150327 | 5254286.644729226 |
+
+The user selected a 3.11-second second Cyclone hold on 17 November. It lands
+the terminal hit while retaining the teleport recast and the third Scarlet
+Spin's 42.29031585081585-second start. A full 3.95-second channel cannot retain
+the return recast, whose source window closes at 3.3 seconds. The earlier filler
+comparison preceded the updated Qi ramps; the accepted values above use the
+current second Exhausted anchor.
+
 ## Splendor dummy Peerless correction (November 14, 2026)
 
 The user requested fixing Peerless eligibility after reviewing its roughly
@@ -1173,3 +1228,56 @@ The other 280 cases, including Mixed, remain unchanged.
 | ------------------------------------------- | ----------------: | ----------------: | --------------------: | ----------------: |
 | Pure                                        | 86641.71613698362 | 84777.89024553973 |     5198502.968219018 | 5086673.414732384 |
 | Pure Infinite Vitality                      | 87155.87336560305 | 85195.95576459727 |     5229352.401936183 | 5111757.345875835 |
+
+## Dust distant Waltz returns (November 18, 2026)
+
+The user accepted the regular Dummy 1 Min correction and requested a Dust-only
+release. Both returns at 9m use Cyclone Waltz [Return][No Hit], preserving cast
+timing and Phantom Umbrella removal while removing their damage and associated
+damage-triggered effects. Phantom Chime bonus damage has a separate breakdown
+category. All durations remain 60 seconds; the 100% PC rotation is unchanged.
+
+| Build             | BT  | Previous DPS      | Accepted DPS      |
+| ----------------- | --- | ----------------- | ----------------- |
+| Full Min          | 18  | 86970.4431015344  | 86614.85101461336 |
+| Full Min          | 19  | 91383.77734808942 | 91009.74338967766 |
+| Fully Relayed Max | 18  | 81536.48199988695 | 81222.11740441418 |
+| Fully Relayed Max | 19  | 85994.02082397901 | 85662.43508254348 |
+| Fully Relayed Min | 18  | 83685.26993989614 | 83363.83592025543 |
+| Fully Relayed Min | 19  | 87571.44407882044 | 87235.20669433784 |
+
+## Jade Grounded Toad sequence acceptance (November 26, 2026)
+
+Grounded now lands seven five-hit Pursuits and retains seven Unfading Flower
+activations. After the fourth Flower breaks Qi, full Fan Q enables a Pursuit.
+Leaping Toad / Deflect and two charged Fan lights replace the draft Smolder–Poet
+block. The first charged light cancels into Deflect and the second cancels into
+Peak for another five-hit Pursuit.
+
+The Toad sequence gains 0.0179–1.9533% DPS over the previously accepted Grounded
+snapshots across nine builds at breakthroughs 18 and 19. The comparison uses
+the current Power-roll gear on Fully Relayed Max BP and Graduate Short. All
+eighteen cases retain a 60-second duration at 40 ms ping.
+
+| Grounded / Fully Relayed Max / BT19 |               DPS |       Total damage |
+| ----------------------------------- | ----------------: | -----------------: |
+| Previously accepted                 | 92703.46381355003 | 5562207.8288130015 |
+| Smolder–Poet draft                  | 94007.11431640391 |  5640426.858984235 |
+| Accepted Toad sequence              | 94485.51705416893 |  5669131.023250136 |
+
+## Jade Hybrid Pursuit sequence acceptance (November 26, 2026)
+
+Hybrid increases from two to five five-hit Pursuits and retains one three-hit
+Pursuit after the third Flower. It keeps both Spring Away holds and all six
+Flower activations. Ranged Peak cancels enable the first Pursuit and the first
+Pursuit during exhaustion. One-hit Dragon's Breath and Poet leave time for a
+full Fan Q and another Windrider Pursuit during the fourth Flower window.
+
+The approved sequence gains 1.6279–5.8563% DPS across the 18 Hybrid cases at
+breakthroughs 18 and 19. All cases retain a 60-second duration and run at 40 ms
+ping with no cooldown waits.
+
+| Hybrid / Fully Relayed Max / BT19 |               DPS |      Total damage |
+| --------------------------------- | ----------------: | ----------------: |
+| Previously accepted               | 84602.23270496307 | 5076133.962297784 |
+| Accepted Pursuit sequence         | 89509.98775983247 | 5370599.265589948 |

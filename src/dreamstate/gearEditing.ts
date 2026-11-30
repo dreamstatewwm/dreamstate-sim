@@ -4,7 +4,7 @@ import type { SetStateAction } from "react"
 import type { PathId } from "@/application/contracts"
 import { martialArtDefinitions } from "@/application/gameData/martialArts"
 import { typedPathDefinitions } from "@/application/gameData/paths"
-import { createGearId, normalizeDraftValue, type GearDraft } from "@/features/build/GearEditor"
+import { createGearId, normalizeDraftValue, savedValueToDraft, type GearDraft } from "@/features/build/GearEditor"
 import {
   affixOptionsForGearDefinition,
   attunementData,
@@ -127,25 +127,28 @@ export function itemFromDraft(input: {
   draft: GearDraft
   slot: GearSlot
   editingItemId: string | null
+  existingItem?: GearItem
   options: ReturnType<typeof editorOptions>
 }): { item: GearItem } | { error: string } {
-  const { draft, slot, editingItemId, options } = input
+  const { draft, slot, editingItemId, existingItem, options } = input
   const definition = options.definition
   if (!definition) return { error: formErrors.mainAvailability }
-  const baseAffix = normalizeDraftValue(draft.baseAffix, gearData.affixes, "affix", draft.relayed, draft.level)
+  const baseAffix = normalizeDraftValue(draft.baseAffix, gearData.affixes)
   const additionalAffixDrafts = draft.additionalAffixes.filter(affix => affix.key || affix.value.trim())
-  const additionalAffixes = additionalAffixDrafts.map(affix =>
-    normalizeDraftValue(affix, gearData.affixes, "affix", draft.relayed, draft.level),
-  )
+  const additionalAffixes = additionalAffixDrafts.map(affix => normalizeDraftValue(affix, gearData.affixes))
   const hasAttunementDraft = Boolean(draft.attunement.key || draft.attunement.value.trim())
-  const attunement = hasAttunementDraft
-    ? normalizeDraftValue(draft.attunement, attunementData, "attunement", draft.relayed, draft.level)
-    : undefined
+  const attunement = hasAttunementDraft ? normalizeDraftValue(draft.attunement, attunementData) : undefined
   if (!baseAffix) return { error: formErrors.main }
   if (!options.baseAffixOptions.includes(baseAffix.key)) return { error: formErrors.mainAvailability }
   if (additionalAffixes.some(affix => !affix) || (hasAttunementDraft && !attunement))
     return { error: formErrors.incomplete }
-  if (attunement && !options.attunementOptions.includes(attunement.key)) return { error: formErrors.attunement }
+  // Same rule as the full editor: an attunement the piece already had may stay, even if it no longer rolls.
+  const existingAttunement = existingItem?.attunement
+  const unchangedAttunement =
+    existingAttunement?.key === draft.attunement.key &&
+    savedValueToDraft(existingAttunement, attunementData).value === draft.attunement.value
+  if (attunement && !unchangedAttunement && !options.attunementOptions.includes(attunement.key))
+    return { error: formErrors.attunement }
   const normalizedAdditional = additionalAffixes.filter((affix): affix is { key: string; value: number } =>
     Boolean(affix),
   )
@@ -168,6 +171,6 @@ export function itemFromDraft(input: {
   if (!definition.weapon) item.slot = slot
   if (draft.relayed) item.relayed = true
   if (turned !== undefined) item.turnedAffixIndex = turned
-  if (attunement) item.attunement = attunement
+  if (attunement) item.attunement = unchangedAttunement && existingAttunement ? existingAttunement : attunement
   return { item }
 }

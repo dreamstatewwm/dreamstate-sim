@@ -1,11 +1,7 @@
 import { IconRestore, IconX } from "@tabler/icons-react"
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react"
 
-import {
-  attunementAvailableForSettings,
-  availableSetEntriesForSettings,
-  innerWayAvailableForPath,
-} from "@/application/characterComposition"
+import { attunementAvailableForSettings, availableSetEntriesForSettings } from "@/application/characterComposition"
 import type { CharacterState, PathId, SetupSelections } from "@/application/contracts"
 import {
   deltaPrefix,
@@ -15,7 +11,6 @@ import {
   throughputDeltaClass,
 } from "@/application/formatting"
 import { artStatByWeaponFamily, martialArtDefinitions } from "@/application/gameData/martialArts"
-import { typedPathDefinitions } from "@/application/gameData/paths"
 import {
   breakthroughProfile,
   foodAvailableForPath,
@@ -48,7 +43,7 @@ import {
   mergeImportedCharacterProfiles,
   type CharacterProfile,
 } from "@/characterProfiles"
-import { innerWayEntriesForTag } from "@/data/innerWayDefinitions"
+import { isKnownInnerWay } from "@/data/innerWayDefinitions"
 import { attunementData, selectSetTier, type BuildSetup, type BuildSetupOverrides } from "@/gear"
 import { globalDebuffRows, type GlobalDebuffState } from "@/globalDebuffs"
 import { dataText, gameText, t } from "@/i18n"
@@ -60,6 +55,8 @@ import { ButtonGroup, ButtonGroupOption } from "@/ui/ButtonGroup"
 import { Panel, PanelHeading } from "@/ui/Panel"
 
 import { CalculatedStatField } from "./CalculatedStatField"
+import { GlobalBuffOption } from "./GlobalBuffOption"
+import { InnerWayOptions } from "./InnerWayOptions"
 import { StatPair } from "./StatPair"
 
 const foodCalculationCategories = ["food", "enduranceFood"] as const
@@ -302,16 +299,6 @@ export function StatsTab({
     [statDefinition("bellstrikePenetration"), statDefinition("silkbindPenetration")],
     [statDefinition("stonesplitPenetration"), statDefinition("bamboocutPenetration")],
   ]
-  const innerWayOptions = [
-    ["", t("ui.app.none")],
-    ...innerWayEntriesForTag(typedPathDefinitions[pathId].tag).map(
-      ([value, definition]) =>
-        [value, dataText(`system.innerWay.${value.charAt(0).toLowerCase()}${value.slice(1)}`, definition.name)] as [
-          string,
-          string,
-        ],
-    ),
-  ]
   const attunementFields = Object.entries(attunementData)
     .filter(([key]) => attunementAvailableForSettings(key, pathId, settings))
     .map(
@@ -409,14 +396,16 @@ export function StatsTab({
     const active = globalDebuffs[key] === value
     const optionValue = value ? "on" : "off"
     return (
-      <ButtonGroupOption
+      <GlobalBuffOption
         key={optionValue}
+        buff={key}
+        value={optionValue}
         label={label}
         selected={active}
         onClick={() => updateGlobalDebuff(key, value)}
       >
         {setupStatus(`debuff:${key}`, optionValue, active)}
-      </ButtonGroupOption>
+      </GlobalBuffOption>
     )
   }
   const floatingGraceOptionLabel = (value: GlobalDebuffState["floatingGrace"]) => {
@@ -738,24 +727,6 @@ export function StatsTab({
                   onStatReset={onStatReset}
                 />
               </StatPair>
-              <StatPair>
-                <CalculatedStatField
-                  definition={statDefinition("singleTargetMysticDmgBoost")}
-                  compact
-                  stats={stats}
-                  statOverrides={statOverrides}
-                  onStatChange={onStatChange}
-                  onStatReset={onStatReset}
-                />
-                <CalculatedStatField
-                  definition={statDefinition("areaMysticDmgBoost")}
-                  compact
-                  stats={stats}
-                  statOverrides={statOverrides}
-                  onStatChange={onStatChange}
-                  onStatReset={onStatReset}
-                />
-              </StatPair>
               {showHealingStats ? (
                 <StatPair>
                   <CalculatedStatField
@@ -906,14 +877,16 @@ export function StatsTab({
                         both: t("ui.app.both"),
                       }
                       return (
-                        <ButtonGroupOption
+                        <GlobalBuffOption
                           key={value}
+                          buff="draught"
+                          value={String(value)}
                           label={labels[value]}
                           selected={active}
                           onClick={() => updateGlobalDebuff("draught", value)}
                         >
                           {setupStatus("debuff:draught", value, active)}
-                        </ButtonGroupOption>
+                        </GlobalBuffOption>
                       )
                     })}
                   </ButtonGroup>
@@ -926,14 +899,16 @@ export function StatsTab({
                     {(["none", "mixed", "deluge"] as const).map(value => {
                       const active = globalDebuffs.floatingGrace === value
                       return (
-                        <ButtonGroupOption
+                        <GlobalBuffOption
                           key={value}
+                          buff="floatingGrace"
+                          value={String(value)}
                           label={floatingGraceOptionLabel(value)}
                           selected={active}
                           onClick={() => updateGlobalDebuff("floatingGrace", value)}
                         >
                           {setupStatus("buff:floatingGrace", value, active)}
-                        </ButtonGroupOption>
+                        </GlobalBuffOption>
                       )
                     })}
                   </ButtonGroup>
@@ -950,14 +925,16 @@ export function StatsTab({
                         full: t("ui.app.wingsFull"),
                       }
                       return (
-                        <ButtonGroupOption
+                        <GlobalBuffOption
                           key={value}
+                          buff="silkbindWings"
+                          value={String(value)}
                           label={labels[value]}
                           selected={active}
                           onClick={() => updateGlobalDebuff("silkbindWings", value)}
                         >
                           {setupStatus("buff:silkbindWings", value, active)}
-                        </ButtonGroupOption>
+                        </GlobalBuffOption>
                       )
                     })}
                   </ButtonGroup>
@@ -968,14 +945,16 @@ export function StatsTab({
                     {(["none", "T1", "T6"] as const).map(value => {
                       const active = globalDebuffs.qingyisCharm === value
                       return (
-                        <ButtonGroupOption
+                        <GlobalBuffOption
                           key={value}
+                          buff="qingyisCharm"
+                          value={String(value)}
                           label={value === "none" ? t("ui.app.none") : value}
                           selected={active}
                           onClick={() => updateGlobalDebuff("qingyisCharm", value)}
                         >
                           {setupStatus("debuff:qingyisCharm", value, active)}
-                        </ButtonGroupOption>
+                        </GlobalBuffOption>
                       )
                     })}
                   </ButtonGroup>
@@ -986,14 +965,16 @@ export function StatsTab({
                     {([0, 0.15] as const).map(value => {
                       const active = globalDebuffs.bossTalent === value
                       return (
-                        <ButtonGroupOption
+                        <GlobalBuffOption
                           key={value}
+                          buff="bossTalent"
+                          value={String(value)}
                           label={`${value * 100}%`}
                           selected={active}
                           onClick={() => updateGlobalDebuff("bossTalent", value)}
                         >
                           {setupStatus("buff:bossTalent", String(value), active)}
-                        </ButtonGroupOption>
+                        </GlobalBuffOption>
                       )
                     })}
                   </ButtonGroup>
@@ -1024,7 +1005,7 @@ export function StatsTab({
                       {t("ui.app.baseAttributes")} {breakthrough.levelBonusStats.rawStat.agility}
                     </span>
                     <span>
-                      {t("ui.app.gearTier")} {breakthrough.level}
+                      {t("ui.app.gearTier")} {breakthrough.gearTier}
                     </span>
                     <span>
                       {t("ui.app.defense")} {breakthrough.defense}
@@ -1075,7 +1056,7 @@ export function StatsTab({
                 <div className="inner-way-row" key={index}>
                   <select
                     aria-label={t("ui.app.innerWayNumber", { number: index + 1 })}
-                    value={innerWayAvailableForPath(row.innerWay, pathId) ? row.innerWay : ""}
+                    value={isKnownInnerWay(row.innerWay) ? row.innerWay : ""}
                     onChange={event => {
                       const next = innerWays.map((item, itemIndex) =>
                         itemIndex === index ? { ...item, innerWay: event.target.value } : item,
@@ -1084,18 +1065,8 @@ export function StatsTab({
                       onInnerWayChange()
                     }}
                   >
-                    {innerWayOptions.map(([value, label]) => (
-                      <option
-                        key={value}
-                        value={value}
-                        disabled={
-                          Boolean(value) &&
-                          innerWays.some((item, itemIndex) => itemIndex !== index && item.innerWay === value)
-                        }
-                      >
-                        {label}
-                      </option>
-                    ))}
+                    <option value="">{t("ui.app.none")}</option>
+                    <InnerWayOptions pathId={pathId} selections={innerWays} index={index} />
                   </select>
                   <select
                     aria-label={t("ui.app.innerWayTierNumber", { number: index + 1 })}
