@@ -3,7 +3,6 @@ import { createRoot } from "react-dom/client"
 
 import { applyCodexDeepLink } from "@/dreamstate/deepLink"
 
-import "./styles/index.css"
 import "@fontsource-variable/noto-sans/wght.css"
 import "@fontsource-variable/noto-sans-tc/wght.css"
 import "@fontsource-variable/noto-sans-kr/wght.css"

@@ -42,6 +42,7 @@ const normalize = (value: string) =>
     .replace(/\[?turn\]?/g, " ")
     .replace(/critical rate/g, "critical")
     .replace(/precision rate/g, "precision")
+    .replace(/\bformless\s+attack\b/g, "void attack")
     .replace(/art\s*of\s*mo\s*blade\s*dmg\s*boost/g, "art of mo")
     .replace(/art\s*of\s*heng\s*blade\s*dmg\s*boost/g, "art of heng")
     // The game words the boss line as "DMG Boost Vs. Boss Units"; Where Datas Mine as "Combat Boost
@@ -348,11 +349,12 @@ export function parseGearOcrTsv(
     const fixedStats = definition.baseStats[String(level)]?.[rarity]
     while (
       rows[0] &&
-      Object.entries(fixedStats ?? {}).some(
-        ([key, value]) =>
-          rows[0].value === value &&
-          normalizeLabel(rows[0].label).includes(normalizeLabel(gearData.affixes[key]?.name ?? key)),
-      )
+      ((definition.weapon && normalizeLabel(rows[0].label) === "physical attack") ||
+        Object.entries(fixedStats ?? {}).some(
+          ([key, value]) =>
+            rows[0].value === value &&
+            normalizeLabel(rows[0].label).includes(normalizeLabel(gearData.affixes[key]?.name ?? key)),
+        ))
     ) {
       rows.shift()
     }
