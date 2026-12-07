@@ -1,7 +1,8 @@
 {
   "GoldenBodyCancel": {
-    "name": "Golden Body [Cancel]",
-    "castTime": 0.5,
+    "interruptPriority": { "sourceSkillId": 2300063, "priority": 2 },
+    "name": "Golden Body",
+    "castTime": 0.65,
     "cooldown": 20,
     "cooldownGroup": "GoldenBody",
     "action": [
@@ -19,52 +20,46 @@
     "tags": ["Mystic", "Golden Body", "Shield"],
     "ignorePing": true
   },
-  "SoaringSpin1": {
-    "name": "Soaring Spin 1-Hit",
-    "shortName": "Soaring 1 Hit",
-    "castTime": 1.1818181818181817,
-    "cooldown": 12,
-    "cooldownGroup": "SoaringSpin",
-    "action": [
-      { "type": "consumeResource", "value": "Vitality", "amount": 15, "time": 0 },
+  "SoaringSpin2": {
+    "interruptRoutes": [
       {
-        "type": "addResource",
-        "value": "Vitality",
-        "amount": 4.5,
-        "time": 0,
-        "requirement": [{ "target": "self", "value": "Turnaround" }]
-      },
-      {
-        "type": "damage",
-        "phyCoef": 3.196993331088,
-        "phyBonus": 526.527,
-        "attrBonus": 0,
-        "time": 0.7946970054545454,
-        "attrCoef": 3.196993331088
-      },
-      {
-        "type": "apply",
-        "target": "self",
-        "value": "Turnaround",
-        "stack": 1,
-        "reapply": true,
-        "time": 1.1818181818181817,
-        "requirement": [{ "target": "self", "value": "FuryHarvestT6" }]
+        "event": { "action": 3 },
+        "atEnd": [4],
+        "allow": ["LeapingToadFull"],
+        "description": { "kind": "interrupt" },
+        "route": {
+          "legacySkillId": "SoaringSpin1",
+          "actions": [
+            0,
+            1,
+            2,
+            {
+              "type": "apply",
+              "target": "self",
+              "value": "Turnaround",
+              "stack": 1,
+              "reapply": true,
+              "time": 1.1818181818181817,
+              "requirement": [{ "target": "self", "value": "FuryHarvestT6" }]
+            }
+          ]
+        }
       }
     ],
-    "modifier": [],
-    "tags": ["DirectDamage", "Mystic", "SingleTargetMystic", "Soaring Spin"],
-    "ignorePing": true,
-    "attackResponse": { "duration": 0.5, "onSuccess": "PerfectDodgeSuccess" }
-  },
-  "SoaringSpin2": {
+    "interruptPriority": { "sourceSkillId": 2300058, "priority": 2 },
     "name": "Soaring Spin",
     "shortName": "Soaring",
     "castTime": 2.02492899,
     "cooldown": 12,
     "cooldownGroup": "SoaringSpin",
     "action": [
-      { "type": "consumeResource", "value": "Vitality", "amount": 15, "time": 0 },
+      {
+        "type": "consumeResource",
+        "value": "Vitality",
+        "amount": 15,
+        "time": 0,
+        "interrupt": { "description": { "kind": "dodge" } }
+      },
       {
         "type": "addResource",
         "value": "Vitality",
@@ -103,10 +98,12 @@
     "ignorePing": true,
     "attackResponse": { "duration": 0.5, "onSuccess": "PerfectDodgeSuccess" }
   },
-  "LeapingToad": {
-    "name": "Leaping Toad [Cancel]",
+  "LeapingToadFull": {
+    "interruptAtActionTimes": true,
+    "interruptPriority": { "sourceSkillId": 2300053, "priority": 2 },
+    "name": "Leaping Toad",
     "shortName": "Toad",
-    "castTime": 1.15,
+    "castTime": 2.333095643,
     "cooldown": 8,
     "action": [
       { "type": "consumeResource", "value": "Vitality", "amount": 25, "time": 0 },
@@ -131,7 +128,8 @@
         "phyBonus": 531.7968,
         "attrBonus": 0,
         "time": 1.15,
-        "attrCoef": 3.24425136
+        "attrCoef": 3.24425136,
+        "interrupt": { "description": { "kind": "hit", "count": 2 }, "route": { "legacySkillId": "LeapingToad" } }
       },
       { "type": "apply", "target": "target", "value": "ToadVenom", "reapply": false, "time": 1.15 },
       {
@@ -175,130 +173,6 @@
     "modifier": [],
     "tags": ["DirectDamage", "Mystic", "SingleTargetMystic", "DrunkenPoet", "SubAction"],
     "ignorePing": true,
-    "skillBreakdownCategory": "Drunken Poet"
-  },
-  "DrunkenPoetDrinkCancel": {
-    "name": "Drunken Poet Drink [Cancel]",
-    "shortName": "Drink",
-    "castTime": 0,
-    "action": [
-      { "type": "consumeResource", "value": "Vitality", "amount": 10, "time": 0 },
-      {
-        "type": "addResource",
-        "value": "Vitality",
-        "amount": 3,
-        "time": 0,
-        "requirement": [{ "target": "self", "value": "Turnaround" }]
-      },
-      { "type": "apply", "target": "self", "value": "Intoxicated", "reapply": false, "time": 0 },
-      {
-        "type": "apply",
-        "target": "self",
-        "value": "Turnaround",
-        "stack": 1,
-        "reapply": true,
-        "time": 0,
-        "requirement": [{ "target": "self", "value": "FuryHarvestT6" }]
-      }
-    ],
-    "modifier": [],
-    "tags": ["DirectDamage", "Mystic", "SingleTargetMystic", "DrunkenPoet"],
-    "ignorePing": true,
-    "skillBreakdownCategory": "Drunken Poet"
-  },
-  "DrunkenPoet1Hit": {
-    "ignorePing": true,
-    "name": "Drunken Poet 1 Hit",
-    "shortName": "Poet x1",
-    "castTime": 0,
-    "action": [],
-    "subAction": [
-      {
-        "value": "DrunkenPoetDrink",
-        "requirement": [{ "operator": "not", "operand": [{ "target": "self", "value": "Intoxicated" }] }]
-      },
-      { "value": "DrunkenPoet1", "requirement": [{ "target": "self", "value": "Intoxicated" }] }
-    ],
-    "modifier": [],
-    "tags": ["DirectDamage", "Mystic", "SingleTargetMystic", "DrunkenPoet"],
-    "skillBreakdownCategory": "Drunken Poet"
-  },
-  "DrunkenPoet2Hits": {
-    "ignorePing": true,
-    "name": "Drunken Poet 2 Hits",
-    "shortName": "Poet x2",
-    "castTime": 0,
-    "action": [],
-    "subAction": [
-      {
-        "value": "DrunkenPoetDrink",
-        "requirement": [{ "operator": "not", "operand": [{ "target": "self", "value": "Intoxicated" }] }]
-      },
-      { "value": "DrunkenPoet1", "requirement": [{ "target": "self", "value": "Intoxicated" }] },
-      { "value": "DrunkenPoet2", "requirement": [{ "target": "self", "value": "Intoxicated" }] }
-    ],
-    "modifier": [],
-    "tags": ["DirectDamage", "Mystic", "SingleTargetMystic", "DrunkenPoet"],
-    "skillBreakdownCategory": "Drunken Poet"
-  },
-  "DrunkenPoet3Hits": {
-    "ignorePing": true,
-    "name": "Drunken Poet 3 Hits",
-    "shortName": "Poet x3",
-    "castTime": 0,
-    "action": [],
-    "subAction": [
-      {
-        "value": "DrunkenPoetDrink",
-        "requirement": [{ "operator": "not", "operand": [{ "target": "self", "value": "Intoxicated" }] }]
-      },
-      { "value": "DrunkenPoet1", "requirement": [{ "target": "self", "value": "Intoxicated" }] },
-      { "value": "DrunkenPoet2", "requirement": [{ "target": "self", "value": "Intoxicated" }] },
-      { "value": "DrunkenPoet3", "requirement": [{ "target": "self", "value": "Intoxicated" }] }
-    ],
-    "modifier": [],
-    "tags": ["DirectDamage", "Mystic", "SingleTargetMystic", "DrunkenPoet"],
-    "skillBreakdownCategory": "Drunken Poet"
-  },
-  "DrunkenPoet4Hits": {
-    "ignorePing": true,
-    "name": "Drunken Poet 4 Hits",
-    "shortName": "Poet x4",
-    "castTime": 0,
-    "action": [],
-    "subAction": [
-      {
-        "value": "DrunkenPoetDrink",
-        "requirement": [{ "operator": "not", "operand": [{ "target": "self", "value": "Intoxicated" }] }]
-      },
-      { "value": "DrunkenPoet1", "requirement": [{ "target": "self", "value": "Intoxicated" }] },
-      { "value": "DrunkenPoet2", "requirement": [{ "target": "self", "value": "Intoxicated" }] },
-      { "value": "DrunkenPoet3", "requirement": [{ "target": "self", "value": "Intoxicated" }] },
-      { "value": "DrunkenPoet4", "requirement": [{ "target": "self", "value": "Intoxicated" }] }
-    ],
-    "modifier": [],
-    "tags": ["DirectDamage", "Mystic", "SingleTargetMystic", "DrunkenPoet"],
-    "skillBreakdownCategory": "Drunken Poet"
-  },
-  "DrunkenPoet5HitsCancel": {
-    "ignorePing": true,
-    "name": "Drunken Poet 5 Hits [Cancel]",
-    "shortName": "Poet x5",
-    "castTime": 0,
-    "action": [],
-    "subAction": [
-      {
-        "value": "DrunkenPoetDrink",
-        "requirement": [{ "operator": "not", "operand": [{ "target": "self", "value": "Intoxicated" }] }]
-      },
-      { "value": "DrunkenPoet1", "requirement": [{ "target": "self", "value": "Intoxicated" }] },
-      { "value": "DrunkenPoet2", "requirement": [{ "target": "self", "value": "Intoxicated" }] },
-      { "value": "DrunkenPoet3", "requirement": [{ "target": "self", "value": "Intoxicated" }] },
-      { "value": "DrunkenPoet4", "requirement": [{ "target": "self", "value": "Intoxicated" }] },
-      { "value": "DrunkenPoet5", "requirement": [{ "target": "self", "value": "Intoxicated" }] }
-    ],
-    "modifier": [],
-    "tags": ["DirectDamage", "Mystic", "SingleTargetMystic", "DrunkenPoet"],
     "skillBreakdownCategory": "Drunken Poet"
   },
   "DrunkenPoet1": {
@@ -498,7 +372,7 @@
     "skillBreakdownCategory": "Drunken Poet"
   },
   "DrunkenPoet5": {
-    "name": "Drunken Poet 5th Hit [Cancel]",
+    "name": "Drunken Poet 5th Hit",
     "shortName": "Poet",
     "castTime": 0.5382,
     "action": [
@@ -589,10 +463,11 @@
     "ignorePing": true,
     "skillBreakdownCategory": "Drunken Poet"
   },
-  "DragonsBreath1": {
-    "name": "Dragon's Breath 1-Hit [Cancel]",
-    "shortName": "Breath 1 Hit",
-    "castTime": 1.27292535,
+  "DragonsBreath": {
+    "interruptPriority": { "sourceSkillId": 2300032, "priority": 2 },
+    "name": "Dragon's Breath",
+    "shortName": "Breath",
+    "castTime": 2.5,
     "cooldown": 6,
     "cooldownGroup": "DragonBreath",
     "action": [
@@ -611,111 +486,32 @@
         "phyBonus": 225.0962,
         "attrBonus": 0,
         "time": 1.27292535,
-        "attrCoef": 1.36112935
-      },
-      { "type": "extend", "target": "target", "value": "Combustion", "duration": 1.584, "time": 1.27292535 },
-      {
-        "type": "apply",
-        "target": "target",
-        "value": "Combustion",
-        "duration": 7.92,
-        "reapply": false,
-        "time": 1.27292535
-      },
-      {
-        "type": "apply",
-        "target": "self",
-        "value": "Turnaround",
-        "stack": 1,
-        "reapply": true,
-        "time": 1.27292535,
-        "requirement": [{ "target": "self", "value": "FuryHarvestT6" }]
-      }
-    ],
-    "modifier": [
-      {
-        "requirement": [{ "target": "self", "value": "Intoxicated" }],
-        "effect": { "castTimeModifier": -0.6664461963636364 }
-      }
-    ],
-    "tags": ["DirectDamage", "Mystic", "SingleTargetMystic", "DragonsBreath"],
-    "ignorePing": true
-  },
-  "DragonsBreathSmolder1": {
-    "name": "Dragon's Breath - Smolder 1-Hit [Cancel]",
-    "shortName": "Smolder 1 Hit",
-    "castTime": 1.27292535,
-    "cooldown": 12,
-    "cooldownGroup": "DragonBreathSmolder",
-    "action": [
-      { "type": "consumeResource", "value": "Vitality", "amount": 20, "time": 0 },
-      {
-        "type": "addResource",
-        "value": "Vitality",
-        "amount": 6,
-        "time": 0,
-        "requirement": [{ "target": "self", "value": "Turnaround" }]
-      },
-      { "type": "apply", "target": "self", "value": "Intoxicated", "reapply": false, "time": 0 },
-      {
-        "type": "damage",
-        "phyCoef": 1.284130518867,
-        "phyBonus": 214.20396226404,
-        "attrBonus": 0,
-        "time": 1.27292535,
-        "attrCoef": 1.284130518867
-      },
-      { "type": "extend", "target": "target", "value": "Smolder", "duration": 4.224, "time": 1.27292535 },
-      {
-        "type": "apply",
-        "target": "target",
-        "value": "Smolder",
-        "reapply": false,
-        "duration": 3.696,
-        "time": 1.27292535
-      },
-      {
-        "type": "apply",
-        "target": "self",
-        "value": "Turnaround",
-        "stack": 1,
-        "reapply": true,
-        "time": 1.27292535,
-        "requirement": [{ "target": "self", "value": "FuryHarvestT6" }]
-      }
-    ],
-    "modifier": [
-      {
-        "requirement": [{ "target": "self", "value": "Intoxicated" }],
-        "effect": { "castTimeModifier": -0.6664461963636364 }
-      }
-    ],
-    "tags": ["DirectDamage", "Mystic", "SingleTargetMystic", "DragonsBreath"],
-    "ignorePing": true
-  },
-  "DragonsBreath2": {
-    "name": "Dragon's Breath 2-Hit [Cancel]",
-    "shortName": "Breath Full",
-    "castTime": 2.7276895800000003,
-    "cooldown": 6,
-    "cooldownGroup": "DragonBreath",
-    "action": [
-      { "type": "consumeResource", "value": "Vitality", "amount": 20, "time": 0 },
-      {
-        "type": "addResource",
-        "value": "Vitality",
-        "amount": 6,
-        "time": 0,
-        "requirement": [{ "target": "self", "value": "Turnaround" }]
-      },
-      { "type": "apply", "target": "self", "value": "Intoxicated", "reapply": false, "time": 0 },
-      {
-        "type": "damage",
-        "phyCoef": 1.36112935,
-        "phyBonus": 225.0962,
-        "attrBonus": 0,
-        "time": 1.27292535,
-        "attrCoef": 1.36112935
+        "attrCoef": 1.36112935,
+        "interrupt": {
+          "atEnd": [9],
+          "allow": ["Avalanche", "Defense"],
+          "description": { "kind": "hit", "count": 1 },
+          "route": {
+            "legacySkillId": "DragonsBreath1",
+            "actions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              {
+                "type": "apply",
+                "target": "self",
+                "value": "Turnaround",
+                "stack": 1,
+                "reapply": true,
+                "time": 1.27292535,
+                "requirement": [{ "target": "self", "value": "FuryHarvestT6" }]
+              }
+            ]
+          }
+        }
       },
       { "type": "extend", "target": "target", "value": "Combustion", "duration": 1.584, "time": 1.27292535 },
       {
@@ -732,7 +528,12 @@
         "phyBonus": 225.0962,
         "attrBonus": 0,
         "time": 2.7276895800000003,
-        "attrCoef": 1.36112935
+        "attrCoef": 1.36112935,
+        "interrupt": {
+          "allow": ["DrunkenPoet"],
+          "description": { "kind": "hit", "count": 2 },
+          "route": { "legacySkillId": "DragonsBreath2", "actions": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] }
+        }
       },
       {
         "type": "damage",
@@ -759,9 +560,10 @@
         "effect": {
           "castTimeModifier": {
             "function": "segment",
+            "mode": "UpperBoundInclusive",
             "param1": "actionTime",
-            "param2": [1.2729253500000002],
-            "param3": [-0.6664461963636364, -1.0300926363636367]
+            "param2": [1.27292535, 2.5],
+            "param3": [-0.6664461963636364, -0.22, -1.0300926363636367]
           }
         }
       }
@@ -769,10 +571,11 @@
     "tags": ["DirectDamage", "Mystic", "SingleTargetMystic", "DragonsBreath"],
     "ignorePing": true
   },
-  "DragonsBreathSmolder2": {
-    "name": "Dragon's Breath - Smolder 2-Hit [Cancel]",
-    "shortName": "Smolder Full",
-    "castTime": 2.7276895800000003,
+  "DragonsBreathSmolder": {
+    "interruptPriority": { "sourceSkillId": 2300032, "priority": 2 },
+    "name": "Dragon's Breath - Smolder",
+    "shortName": "Smolder",
+    "castTime": 2.5,
     "cooldown": 12,
     "cooldownGroup": "DragonBreathSmolder",
     "action": [
@@ -791,7 +594,31 @@
         "phyBonus": 214.20396226404,
         "attrBonus": 0,
         "time": 1.27292535,
-        "attrCoef": 1.284130518867
+        "attrCoef": 1.284130518867,
+        "interrupt": {
+          "atEnd": [9],
+          "description": { "kind": "hit", "count": 1 },
+          "route": {
+            "legacySkillId": "DragonsBreathSmolder1",
+            "actions": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              {
+                "type": "apply",
+                "target": "self",
+                "value": "Turnaround",
+                "stack": 1,
+                "reapply": true,
+                "time": 1.27292535,
+                "requirement": [{ "target": "self", "value": "FuryHarvestT6" }]
+              }
+            ]
+          }
+        }
       },
       { "type": "extend", "target": "target", "value": "Smolder", "duration": 4.224, "time": 1.27292535 },
       {
@@ -808,7 +635,12 @@
         "phyBonus": 214.20396226404,
         "attrBonus": 0,
         "time": 2.7276895800000003,
-        "attrCoef": 1.284130518867
+        "attrCoef": 1.284130518867,
+        "interrupt": {
+          "allow": ["DrunkenPoet", "WorldToSword", "EndOfGale"],
+          "description": { "kind": "hit", "count": 2 },
+          "route": { "legacySkillId": "DragonsBreathSmolder2", "actions": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] }
+        }
       },
       {
         "type": "damage",
@@ -835,9 +667,10 @@
         "effect": {
           "castTimeModifier": {
             "function": "segment",
+            "mode": "UpperBoundInclusive",
             "param1": "actionTime",
-            "param2": [1.2729253500000002],
-            "param3": [-0.6664461963636364, -1.0300926363636367]
+            "param2": [1.27292535, 2.5],
+            "param3": [-0.6664461963636364, -0.22, -1.0300926363636367]
           }
         }
       }
@@ -845,42 +678,10 @@
     "tags": ["DirectDamage", "Mystic", "SingleTargetMystic", "DragonsBreath"],
     "ignorePing": true
   },
-  "FluteOfTheTidesCancel": {
-    "name": "Flute of the Tides [Cancel]",
-    "shortName": "Flute Cancel",
-    "collectBoostDamage": "Flute",
-    "castTime": 0.8,
-    "cooldown": 25,
-    "cooldownGroup": "FluteOfTheTides",
-    "action": [
-      { "type": "consumeResource", "value": "Vitality", "amount": 50, "time": 0 },
-      {
-        "type": "addResource",
-        "value": "Vitality",
-        "amount": 10,
-        "time": 0,
-        "requirement": [{ "target": "self", "value": "Turnaround" }]
-      },
-      { "type": "apply", "target": "self", "value": "Flute", "reapply": true, "time": 3.275 },
-      { "type": "trigger", "value": "FluteRipple", "time": 3.275 },
-      {
-        "type": "apply",
-        "target": "self",
-        "value": "Turnaround",
-        "stack": 1,
-        "reapply": true,
-        "time": 0.8,
-        "requirement": [{ "target": "self", "value": "FuryHarvestT6" }]
-      }
-    ],
-    "modifier": [],
-    "tags": ["DirectDamage", "Mystic", "AreaMystic", "Distance", "FluteOfTheTides"],
-    "skillBreakdownCategory": "Flute of the Tides",
-    "ignorePing": true
-  },
   "FluteOfTheTides": {
-    "name": "Flute of the Tides Full",
-    "shortName": "Flute Full",
+    "interruptPriority": { "sourceSkillId": 2300075, "priority": 2 },
+    "name": "Flute of the Tide",
+    "shortName": "Flute",
     "collectBoostDamage": "Flute",
     "castTime": 3.3,
     "cooldown": 25,
@@ -911,7 +712,35 @@
         "attrCoef": 3.973702744406
       },
       { "type": "apply", "target": "self", "value": "Flute", "reapply": true, "time": 3.275 },
-      { "type": "trigger", "value": "FluteRipple", "time": 3.275 },
+      {
+        "type": "trigger",
+        "value": "FluteRipple",
+        "time": 0.8,
+        "interrupt": {
+          "retain": [4],
+          "atEnd": [6],
+          "allow": ["GhostlyStepsUmbra", "Defense"],
+          "description": { "kind": "startup" },
+          "route": {
+            "legacySkillId": "FluteOfTheTidesCancel",
+            "actions": [
+              0,
+              1,
+              4,
+              5,
+              {
+                "type": "apply",
+                "target": "self",
+                "value": "Turnaround",
+                "stack": 1,
+                "reapply": true,
+                "time": 0.8,
+                "requirement": [{ "target": "self", "value": "FuryHarvestT6" }]
+              }
+            ]
+          }
+        }
+      },
       {
         "type": "apply",
         "target": "self",
@@ -924,21 +753,14 @@
     ],
     "modifier": [],
     "tags": ["DirectDamage", "Mystic", "AreaMystic", "Distance", "FluteOfTheTides"],
-    "skillBreakdownCategory": "Flute of the Tides",
+    "skillBreakdownCategory": "Flute of the Tide",
     "ignorePing": true
   },
   "FluteRipple": {
+    "inheritHitModifier": true,
     "name": "Flute Chanting a thousand Waves",
     "castTime": 0,
     "action": [
-      {
-        "type": "damage",
-        "phyCoef": 1.490138529152,
-        "phyBonus": 339.987685588378,
-        "attrBonus": 0,
-        "time": 0.55,
-        "attrCoef": 1.490138529152
-      },
       {
         "type": "damage",
         "phyCoef": 1.490138529152,
@@ -952,7 +774,7 @@
         "phyCoef": 1.490138529152,
         "phyBonus": 339.987685588378,
         "attrBonus": 0,
-        "time": 5.525,
+        "time": 5.5,
         "attrCoef": 1.490138529152
       },
       {
@@ -960,7 +782,7 @@
         "phyCoef": 1.490138529152,
         "phyBonus": 339.987685588378,
         "attrBonus": 0,
-        "time": 8.0625,
+        "time": 8,
         "attrCoef": 1.490138529152
       },
       {
@@ -968,16 +790,25 @@
         "phyCoef": 1.490138529152,
         "phyBonus": 339.987685588378,
         "attrBonus": 0,
-        "time": 10.55,
+        "time": 10.5375,
+        "attrCoef": 1.490138529152
+      },
+      {
+        "type": "damage",
+        "phyCoef": 1.490138529152,
+        "phyBonus": 339.987685588378,
+        "attrBonus": 0,
+        "time": 13.025,
         "attrCoef": 1.490138529152
       }
     ],
     "modifier": [],
     "tags": ["DirectDamage", "Mystic", "AreaMystic", "FluteOfTheTides", "Triggered"],
-    "skillBreakdownCategory": "Flute of the Tides",
+    "skillBreakdownCategory": "Flute of the Tide",
     "ignorePing": true
   },
   "GhostlySteps": {
+    "interruptPriority": { "sourceSkillId": 2300065, "priority": 2 },
     "name": "Ghostly Step",
     "collectBoostDamage": "MysteryDMGBoost",
     "castTime": 0,
@@ -1008,6 +839,7 @@
     "ignorePing": true
   },
   "GhostlyStepsUmbra": {
+    "interruptPriority": { "sourceSkillId": 2300065, "priority": 2 },
     "name": "Ghostly Step - Umbra",
     "collectBoostDamage": "MysteryDMGBoost",
     "castTime": 0,
@@ -1038,6 +870,8 @@
     "ignorePing": true
   },
   "DragonHeadTide": {
+    "interruptAtActionTimes": true,
+    "interruptPriority": { "sourceSkillId": 2300064, "priority": 2 },
     "name": "Dragon Head - Tide",
     "castTime": 5.8,
     "cooldown": 120,
@@ -1081,6 +915,7 @@
     "ignorePing": true
   },
   "SereneBreeze": {
+    "interruptPriority": { "sourceSkillId": 20000104, "priority": 2 },
     "name": "Serene Breeze",
     "castTime": {
       "function": "switch",
@@ -1174,6 +1009,8 @@
     "ignorePing": true
   },
   "BurstingNine": {
+    "interruptAtActionTimes": true,
+    "interruptPriority": { "sourceSkillId": 2300081, "priority": 2 },
     "name": "Bursting Nine",
     "castTime": 1.4,
     "cooldown": 30,
@@ -1266,408 +1103,217 @@
         "stack": 1,
         "reapply": true,
         "time": 1.4,
-        "requirement": [{ "target": "self", "value": "FuryHarvestT6" }]
+        "requirement": [{ "target": "self", "value": "FuryHarvestT6" }],
+        "interrupt": {
+          "description": { "kind": "hit", "count": 7 },
+          "completesCast": true,
+          "route": { "legacySkillId": "BurstingNine7Hits", "actions": [0, 1, 2, 3, 4, 4, 4, 4, 4, 11] }
+        }
       }
     ],
     "modifier": [],
     "tags": ["DirectDamage", "Mystic", "BurstingNine"],
-    "ignorePing": true
-  },
-  "BurstingNine7Hits": {
-    "name": "Bursting Nine [7 hits]",
-    "castTime": 1.4,
-    "cooldown": 30,
-    "cooldownGroup": "BurstingNine",
-    "action": [
-      { "type": "consumeResource", "value": "Vitality", "amount": 20, "time": 0 },
+    "ignorePing": true,
+    "interruptRoutes": [
       {
-        "type": "addResource",
-        "value": "Vitality",
-        "amount": 6,
-        "time": 0,
-        "requirement": [{ "target": "self", "value": "Turnaround" }]
+        "event": { "action": 20 },
+        "description": { "kind": "hit", "count": 18 },
+        "completesCast": true,
+        "route": {
+          "legacySkillId": "BurstingNine2Shots",
+          "actions": [
+            { "type": "consumeResource", "value": "Vitality", "amount": 30, "time": 0 },
+            {
+              "type": "addResource",
+              "value": "Vitality",
+              "amount": 9,
+              "time": 0,
+              "requirement": [{ "target": "self", "value": "Turnaround" }]
+            },
+            2,
+            3,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            {
+              "type": "damage",
+              "phyCoef": 1.2732291,
+              "phyBonus": 210.0828015,
+              "attrBonus": 0,
+              "time": 1.6125,
+              "attrCoef": 1.2732291
+            },
+            {
+              "type": "damage",
+              "phyCoef": 0.38196873,
+              "phyBonus": 63.02484045,
+              "attrBonus": 0,
+              "time": 1.6125,
+              "attrCoef": 0.38196873
+            },
+            {
+              "type": "damage",
+              "phyCoef": 0.25464582,
+              "phyBonus": 42.0165603,
+              "attrBonus": 0,
+              "time": 1.6125,
+              "attrCoef": 0.25464582
+            },
+            {
+              "type": "damage",
+              "phyCoef": 0.25464582,
+              "phyBonus": 42.0165603,
+              "attrBonus": 0,
+              "time": 1.6125,
+              "attrCoef": 0.25464582
+            },
+            {
+              "type": "damage",
+              "phyCoef": 0.25464582,
+              "phyBonus": 42.0165603,
+              "attrBonus": 0,
+              "time": 1.6125,
+              "attrCoef": 0.25464582
+            },
+            {
+              "type": "damage",
+              "phyCoef": 0.25464582,
+              "phyBonus": 42.0165603,
+              "attrBonus": 0,
+              "time": 1.6125,
+              "attrCoef": 0.25464582
+            },
+            {
+              "type": "damage",
+              "phyCoef": 0.25464582,
+              "phyBonus": 42.0165603,
+              "attrBonus": 0,
+              "time": 1.6125,
+              "attrCoef": 0.25464582
+            },
+            {
+              "type": "damage",
+              "phyCoef": 0.25464582,
+              "phyBonus": 42.0165603,
+              "attrBonus": 0,
+              "time": 1.6125,
+              "attrCoef": 0.25464582
+            },
+            {
+              "type": "damage",
+              "phyCoef": 0.25464582,
+              "phyBonus": 42.0165603,
+              "attrBonus": 0,
+              "time": 1.6125,
+              "attrCoef": 0.25464582
+            },
+            {
+              "type": "apply",
+              "target": "self",
+              "value": "Turnaround",
+              "stack": 1,
+              "reapply": true,
+              "time": 1.925,
+              "requirement": [{ "target": "self", "value": "FuryHarvestT6" }]
+            }
+          ]
+        }
       },
       {
-        "type": "damage",
-        "phyCoef": 2.5464582,
-        "phyBonus": 420.165603,
-        "attrBonus": 0,
-        "time": 1.1625,
-        "attrCoef": 2.5464582
-      },
-      {
-        "type": "damage",
-        "phyCoef": 0.76393746,
-        "phyBonus": 126.0496809,
-        "attrBonus": 0,
-        "time": 1.1625,
-        "attrCoef": 0.76393746
-      },
-      {
-        "type": "damage",
-        "phyCoef": 0.50929164,
-        "phyBonus": 84.0331206,
-        "attrBonus": 0,
-        "time": 1.1625,
-        "attrCoef": 0.50929164
-      },
-      {
-        "type": "damage",
-        "phyCoef": 0.50929164,
-        "phyBonus": 84.0331206,
-        "attrBonus": 0,
-        "time": 1.1625,
-        "attrCoef": 0.50929164
-      },
-      {
-        "type": "damage",
-        "phyCoef": 0.50929164,
-        "phyBonus": 84.0331206,
-        "attrBonus": 0,
-        "time": 1.1625,
-        "attrCoef": 0.50929164
-      },
-      {
-        "type": "damage",
-        "phyCoef": 0.50929164,
-        "phyBonus": 84.0331206,
-        "attrBonus": 0,
-        "time": 1.1625,
-        "attrCoef": 0.50929164
-      },
-      {
-        "type": "damage",
-        "phyCoef": 0.50929164,
-        "phyBonus": 84.0331206,
-        "attrBonus": 0,
-        "time": 1.1625,
-        "attrCoef": 0.50929164
-      },
-      {
-        "type": "apply",
-        "target": "self",
-        "value": "Turnaround",
-        "stack": 1,
-        "reapply": true,
-        "time": 1.4,
-        "requirement": [{ "target": "self", "value": "FuryHarvestT6" }]
+        "event": { "action": 16 },
+        "description": { "kind": "hit", "count": 14 },
+        "completesCast": true,
+        "route": {
+          "legacySkillId": "BurstingNine2Shots7Hits",
+          "actions": [
+            { "type": "consumeResource", "value": "Vitality", "amount": 30, "time": 0 },
+            {
+              "type": "addResource",
+              "value": "Vitality",
+              "amount": 9,
+              "time": 0,
+              "requirement": [{ "target": "self", "value": "Turnaround" }]
+            },
+            2,
+            3,
+            4,
+            4,
+            4,
+            4,
+            4,
+            {
+              "type": "damage",
+              "phyCoef": 1.2732291,
+              "phyBonus": 210.0828015,
+              "attrBonus": 0,
+              "time": 1.6125,
+              "attrCoef": 1.2732291
+            },
+            {
+              "type": "damage",
+              "phyCoef": 0.38196873,
+              "phyBonus": 63.02484045,
+              "attrBonus": 0,
+              "time": 1.6125,
+              "attrCoef": 0.38196873
+            },
+            {
+              "type": "damage",
+              "phyCoef": 0.25464582,
+              "phyBonus": 42.0165603,
+              "attrBonus": 0,
+              "time": 1.6125,
+              "attrCoef": 0.25464582
+            },
+            {
+              "type": "damage",
+              "phyCoef": 0.25464582,
+              "phyBonus": 42.0165603,
+              "attrBonus": 0,
+              "time": 1.6125,
+              "attrCoef": 0.25464582
+            },
+            {
+              "type": "damage",
+              "phyCoef": 0.25464582,
+              "phyBonus": 42.0165603,
+              "attrBonus": 0,
+              "time": 1.6125,
+              "attrCoef": 0.25464582
+            },
+            {
+              "type": "damage",
+              "phyCoef": 0.25464582,
+              "phyBonus": 42.0165603,
+              "attrBonus": 0,
+              "time": 1.6125,
+              "attrCoef": 0.25464582
+            },
+            {
+              "type": "damage",
+              "phyCoef": 0.25464582,
+              "phyBonus": 42.0165603,
+              "attrBonus": 0,
+              "time": 1.6125,
+              "attrCoef": 0.25464582
+            },
+            {
+              "type": "apply",
+              "target": "self",
+              "value": "Turnaround",
+              "stack": 1,
+              "reapply": true,
+              "time": 1.925,
+              "requirement": [{ "target": "self", "value": "FuryHarvestT6" }]
+            }
+          ]
+        }
       }
-    ],
-    "modifier": [],
-    "tags": ["DirectDamage", "Mystic", "BurstingNine"],
-    "ignorePing": true
-  },
-  "BurstingNine2Shots": {
-    "name": "Bursting Nine 2 Shots",
-    "castTime": 1.925,
-    "cooldown": 30,
-    "cooldownGroup": "BurstingNine",
-    "action": [
-      { "type": "consumeResource", "value": "Vitality", "amount": 30, "time": 0 },
-      {
-        "type": "addResource",
-        "value": "Vitality",
-        "amount": 9,
-        "time": 0,
-        "requirement": [{ "target": "self", "value": "Turnaround" }]
-      },
-      {
-        "type": "damage",
-        "phyCoef": 2.5464582,
-        "phyBonus": 420.165603,
-        "attrBonus": 0,
-        "time": 1.1625,
-        "attrCoef": 2.5464582
-      },
-      {
-        "type": "damage",
-        "phyCoef": 0.76393746,
-        "phyBonus": 126.0496809,
-        "attrBonus": 0,
-        "time": 1.1625,
-        "attrCoef": 0.76393746
-      },
-      {
-        "type": "damage",
-        "phyCoef": 0.50929164,
-        "phyBonus": 84.0331206,
-        "attrBonus": 0,
-        "time": 1.1625,
-        "attrCoef": 0.50929164
-      },
-      {
-        "type": "damage",
-        "phyCoef": 0.50929164,
-        "phyBonus": 84.0331206,
-        "attrBonus": 0,
-        "time": 1.1625,
-        "attrCoef": 0.50929164
-      },
-      {
-        "type": "damage",
-        "phyCoef": 0.50929164,
-        "phyBonus": 84.0331206,
-        "attrBonus": 0,
-        "time": 1.1625,
-        "attrCoef": 0.50929164
-      },
-      {
-        "type": "damage",
-        "phyCoef": 0.50929164,
-        "phyBonus": 84.0331206,
-        "attrBonus": 0,
-        "time": 1.1625,
-        "attrCoef": 0.50929164
-      },
-      {
-        "type": "damage",
-        "phyCoef": 0.50929164,
-        "phyBonus": 84.0331206,
-        "attrBonus": 0,
-        "time": 1.1625,
-        "attrCoef": 0.50929164
-      },
-      {
-        "type": "damage",
-        "phyCoef": 0.50929164,
-        "phyBonus": 84.0331206,
-        "attrBonus": 0,
-        "time": 1.1625,
-        "attrCoef": 0.50929164
-      },
-      {
-        "type": "damage",
-        "phyCoef": 0.50929164,
-        "phyBonus": 84.0331206,
-        "attrBonus": 0,
-        "time": 1.1625,
-        "attrCoef": 0.50929164
-      },
-      {
-        "type": "damage",
-        "phyCoef": 1.2732291,
-        "phyBonus": 210.0828015,
-        "attrBonus": 0,
-        "time": 1.6125,
-        "attrCoef": 1.2732291
-      },
-      {
-        "type": "damage",
-        "phyCoef": 0.38196873,
-        "phyBonus": 63.02484045,
-        "attrBonus": 0,
-        "time": 1.6125,
-        "attrCoef": 0.38196873
-      },
-      {
-        "type": "damage",
-        "phyCoef": 0.25464582,
-        "phyBonus": 42.0165603,
-        "attrBonus": 0,
-        "time": 1.6125,
-        "attrCoef": 0.25464582
-      },
-      {
-        "type": "damage",
-        "phyCoef": 0.25464582,
-        "phyBonus": 42.0165603,
-        "attrBonus": 0,
-        "time": 1.6125,
-        "attrCoef": 0.25464582
-      },
-      {
-        "type": "damage",
-        "phyCoef": 0.25464582,
-        "phyBonus": 42.0165603,
-        "attrBonus": 0,
-        "time": 1.6125,
-        "attrCoef": 0.25464582
-      },
-      {
-        "type": "damage",
-        "phyCoef": 0.25464582,
-        "phyBonus": 42.0165603,
-        "attrBonus": 0,
-        "time": 1.6125,
-        "attrCoef": 0.25464582
-      },
-      {
-        "type": "damage",
-        "phyCoef": 0.25464582,
-        "phyBonus": 42.0165603,
-        "attrBonus": 0,
-        "time": 1.6125,
-        "attrCoef": 0.25464582
-      },
-      {
-        "type": "damage",
-        "phyCoef": 0.25464582,
-        "phyBonus": 42.0165603,
-        "attrBonus": 0,
-        "time": 1.6125,
-        "attrCoef": 0.25464582
-      },
-      {
-        "type": "damage",
-        "phyCoef": 0.25464582,
-        "phyBonus": 42.0165603,
-        "attrBonus": 0,
-        "time": 1.6125,
-        "attrCoef": 0.25464582
-      },
-      {
-        "type": "apply",
-        "target": "self",
-        "value": "Turnaround",
-        "stack": 1,
-        "reapply": true,
-        "time": 1.925,
-        "requirement": [{ "target": "self", "value": "FuryHarvestT6" }]
-      }
-    ],
-    "modifier": [],
-    "tags": ["DirectDamage", "Mystic", "BurstingNine"],
-    "ignorePing": true
-  },
-  "BurstingNine2Shots7Hits": {
-    "name": "Bursting Nine 2 Shots [7 hits]",
-    "castTime": 1.925,
-    "cooldown": 30,
-    "cooldownGroup": "BurstingNine",
-    "action": [
-      { "type": "consumeResource", "value": "Vitality", "amount": 30, "time": 0 },
-      {
-        "type": "addResource",
-        "value": "Vitality",
-        "amount": 9,
-        "time": 0,
-        "requirement": [{ "target": "self", "value": "Turnaround" }]
-      },
-      {
-        "type": "damage",
-        "phyCoef": 2.5464582,
-        "phyBonus": 420.165603,
-        "attrBonus": 0,
-        "time": 1.1625,
-        "attrCoef": 2.5464582
-      },
-      {
-        "type": "damage",
-        "phyCoef": 0.76393746,
-        "phyBonus": 126.0496809,
-        "attrBonus": 0,
-        "time": 1.1625,
-        "attrCoef": 0.76393746
-      },
-      {
-        "type": "damage",
-        "phyCoef": 0.50929164,
-        "phyBonus": 84.0331206,
-        "attrBonus": 0,
-        "time": 1.1625,
-        "attrCoef": 0.50929164
-      },
-      {
-        "type": "damage",
-        "phyCoef": 0.50929164,
-        "phyBonus": 84.0331206,
-        "attrBonus": 0,
-        "time": 1.1625,
-        "attrCoef": 0.50929164
-      },
-      {
-        "type": "damage",
-        "phyCoef": 0.50929164,
-        "phyBonus": 84.0331206,
-        "attrBonus": 0,
-        "time": 1.1625,
-        "attrCoef": 0.50929164
-      },
-      {
-        "type": "damage",
-        "phyCoef": 0.50929164,
-        "phyBonus": 84.0331206,
-        "attrBonus": 0,
-        "time": 1.1625,
-        "attrCoef": 0.50929164
-      },
-      {
-        "type": "damage",
-        "phyCoef": 0.50929164,
-        "phyBonus": 84.0331206,
-        "attrBonus": 0,
-        "time": 1.1625,
-        "attrCoef": 0.50929164
-      },
-      {
-        "type": "damage",
-        "phyCoef": 1.2732291,
-        "phyBonus": 210.0828015,
-        "attrBonus": 0,
-        "time": 1.6125,
-        "attrCoef": 1.2732291
-      },
-      {
-        "type": "damage",
-        "phyCoef": 0.38196873,
-        "phyBonus": 63.02484045,
-        "attrBonus": 0,
-        "time": 1.6125,
-        "attrCoef": 0.38196873
-      },
-      {
-        "type": "damage",
-        "phyCoef": 0.25464582,
-        "phyBonus": 42.0165603,
-        "attrBonus": 0,
-        "time": 1.6125,
-        "attrCoef": 0.25464582
-      },
-      {
-        "type": "damage",
-        "phyCoef": 0.25464582,
-        "phyBonus": 42.0165603,
-        "attrBonus": 0,
-        "time": 1.6125,
-        "attrCoef": 0.25464582
-      },
-      {
-        "type": "damage",
-        "phyCoef": 0.25464582,
-        "phyBonus": 42.0165603,
-        "attrBonus": 0,
-        "time": 1.6125,
-        "attrCoef": 0.25464582
-      },
-      {
-        "type": "damage",
-        "phyCoef": 0.25464582,
-        "phyBonus": 42.0165603,
-        "attrBonus": 0,
-        "time": 1.6125,
-        "attrCoef": 0.25464582
-      },
-      {
-        "type": "damage",
-        "phyCoef": 0.25464582,
-        "phyBonus": 42.0165603,
-        "attrBonus": 0,
-        "time": 1.6125,
-        "attrCoef": 0.25464582
-      },
-      {
-        "type": "apply",
-        "target": "self",
-        "value": "Turnaround",
-        "stack": 1,
-        "reapply": true,
-        "time": 1.925,
-        "requirement": [{ "target": "self", "value": "FuryHarvestT6" }]
-      }
-    ],
-    "modifier": [],
-    "tags": ["DirectDamage", "Mystic", "BurstingNine"],
-    "ignorePing": true
+    ]
   },
   "GhostlyStepsUmbraDodgeHengBlade": {
     "name": "Ghostly Step - Umbra Dodge (Heng Blade)",
@@ -1789,6 +1435,7 @@
     "ignorePing": true
   },
   "WorldToSword": {
+    "interruptPriority": { "sourceSkillId": 2300082, "priority": 2 },
     "name": "World to Sword",
     "shortName": "WTS",
     "castTime": 0,
@@ -1837,6 +1484,8 @@
     "ignorePing": true
   },
   "YakshaRush": {
+    "interruptAtActionTimes": true,
+    "interruptPriority": { "sourceSkillId": 2300061, "priority": 8 },
     "name": "Yaksha Rush",
     "castTime": 1.8883333333333334,
     "cooldown": 2,
@@ -1878,5 +1527,144 @@
     "modifier": [],
     "tags": ["DirectDamage", "Mystic", "SingleTargetMystic", "YakshaRush"],
     "ignorePing": true
+  },
+  "DrunkenPoet": {
+    "interruptPriority": { "sourceSkillId": 2300045, "priority": 2 },
+    "ignorePing": true,
+    "name": "Drunken Poet",
+    "shortName": "Poet",
+    "castTime": 0,
+    "action": [],
+    "subAction": [
+      {
+        "value": "DrunkenPoetDrink",
+        "requirement": [{ "operator": "not", "operand": [{ "target": "self", "value": "Intoxicated" }] }],
+        "interrupts": [
+          {
+            "action": 0,
+            "description": { "kind": "skillShortName", "skillId": "DrunkenPoetDrink" },
+            "completesCast": true,
+            "route": {
+              "legacySkillId": "DrunkenPoetDrinkCancel",
+              "unset": ["subAction"],
+              "actions": [
+                { "type": "consumeResource", "value": "Vitality", "amount": 10, "time": 0 },
+                {
+                  "type": "addResource",
+                  "value": "Vitality",
+                  "amount": 3,
+                  "time": 0,
+                  "requirement": [{ "target": "self", "value": "Turnaround" }]
+                },
+                { "type": "apply", "target": "self", "value": "Intoxicated", "reapply": false, "time": 0 },
+                {
+                  "type": "apply",
+                  "target": "self",
+                  "value": "Turnaround",
+                  "stack": 1,
+                  "reapply": true,
+                  "time": 0,
+                  "requirement": [{ "target": "self", "value": "FuryHarvestT6" }]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "value": "DrunkenPoet1",
+        "requirement": [{ "target": "self", "value": "Intoxicated" }],
+        "interrupts": [{ "action": 2, "description": { "kind": "hit", "count": 1 }, "atEnd": [10] }]
+      },
+      { "value": "DrunkenPoet2", "requirement": [{ "target": "self", "value": "Intoxicated" }] },
+      { "value": "DrunkenPoet3", "requirement": [{ "target": "self", "value": "Intoxicated" }] },
+      { "value": "DrunkenPoet4", "requirement": [{ "target": "self", "value": "Intoxicated" }] },
+      { "value": "DrunkenPoet5", "requirement": [{ "target": "self", "value": "Intoxicated" }] }
+    ],
+    "modifier": [],
+    "tags": ["DirectDamage", "Mystic", "SingleTargetMystic", "DrunkenPoet"],
+    "skillBreakdownCategory": "Drunken Poet",
+    "interruptRoutes": [
+      {
+        "event": { "segment": 1, "action": 6, "fromSegment": 1 },
+        "description": { "kind": "recovery" },
+        "completesCast": true,
+        "route": {
+          "legacySkillId": "DrunkenPoet1Hit",
+          "fields": {
+            "subAction": [
+              {
+                "value": "DrunkenPoetDrink",
+                "requirement": [{ "operator": "not", "operand": [{ "target": "self", "value": "Intoxicated" }] }]
+              },
+              { "value": "DrunkenPoet1", "requirement": [{ "target": "self", "value": "Intoxicated" }] }
+            ]
+          }
+        }
+      },
+      {
+        "event": { "segment": 2, "action": 6, "fromSegment": 1 },
+        "description": { "kind": "hit", "count": 2 },
+        "completesCast": true,
+        "route": {
+          "legacySkillId": "DrunkenPoet2Hits",
+          "fields": {
+            "subAction": [
+              {
+                "value": "DrunkenPoetDrink",
+                "requirement": [{ "operator": "not", "operand": [{ "target": "self", "value": "Intoxicated" }] }]
+              },
+              { "value": "DrunkenPoet1", "requirement": [{ "target": "self", "value": "Intoxicated" }] },
+              { "value": "DrunkenPoet2", "requirement": [{ "target": "self", "value": "Intoxicated" }] }
+            ]
+          }
+        }
+      },
+      {
+        "event": { "segment": 3, "action": 6, "fromSegment": 1 },
+        "description": { "kind": "hit", "count": 3 },
+        "completesCast": true,
+        "route": {
+          "legacySkillId": "DrunkenPoet3Hits",
+          "fields": {
+            "subAction": [
+              {
+                "value": "DrunkenPoetDrink",
+                "requirement": [{ "operator": "not", "operand": [{ "target": "self", "value": "Intoxicated" }] }]
+              },
+              { "value": "DrunkenPoet1", "requirement": [{ "target": "self", "value": "Intoxicated" }] },
+              { "value": "DrunkenPoet2", "requirement": [{ "target": "self", "value": "Intoxicated" }] },
+              { "value": "DrunkenPoet3", "requirement": [{ "target": "self", "value": "Intoxicated" }] }
+            ]
+          }
+        }
+      },
+      {
+        "event": { "segment": 4, "action": 6, "fromSegment": 1 },
+        "description": { "kind": "hit", "count": 4 },
+        "completesCast": true,
+        "route": {
+          "legacySkillId": "DrunkenPoet4Hits",
+          "fields": {
+            "subAction": [
+              {
+                "value": "DrunkenPoetDrink",
+                "requirement": [{ "operator": "not", "operand": [{ "target": "self", "value": "Intoxicated" }] }]
+              },
+              { "value": "DrunkenPoet1", "requirement": [{ "target": "self", "value": "Intoxicated" }] },
+              { "value": "DrunkenPoet2", "requirement": [{ "target": "self", "value": "Intoxicated" }] },
+              { "value": "DrunkenPoet3", "requirement": [{ "target": "self", "value": "Intoxicated" }] },
+              { "value": "DrunkenPoet4", "requirement": [{ "target": "self", "value": "Intoxicated" }] }
+            ]
+          }
+        }
+      },
+      {
+        "event": { "segment": 5, "action": 3, "fromSegment": 1 },
+        "description": { "kind": "hit", "count": 5 },
+        "completesCast": true,
+        "route": { "legacySkillId": "DrunkenPoet5HitsCancel" }
+      }
+    ]
   }
 }

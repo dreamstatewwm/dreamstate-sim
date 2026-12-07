@@ -707,6 +707,11 @@ Final Healing =
   × (1 + Healing Received Bonus)
 ```
 
+Force Critical sets Healing Critical Rate to 100% in both expected and sampled
+calculations. Force Miss suppresses the cast's healing actions while preserving
+its timing and other actions. The modifier also applies to healing ticks from
+periodic effects that declare `inheritHitModifier`, such as Morning Drizzle.
+
 The base Critical Healing Bonus is the `0.5` character stat supplied by
 `data/system.json`. Critical Healing Bonus effects add to that stat for their
 matching actions. The Healing Bonus Category adds General Healing Bonus, All Martial
@@ -1125,19 +1130,21 @@ Strayhunt (Draught) adds 2% to Physical DMG Bonus and each of the four attribute
 The Main tab can treat Strayhunt (Draught), Phantom Chime, Qi Imbalance, Soul-Shaken, Vulnerable,
 Fearful Blade, Bitter Seasons, and Floating Grace as externally maintained
 global effects. An enabled choice initializes one permanent tracked buff or
-debuff on the timeline; stacking debuffs start at maximum stacks. If the
-rotation applies the same effect, it updates that tracked entry rather than
-adding a second copy, and the global entry remains permanent. Floating Grace's
+debuff on the timeline; stacking debuffs start at maximum stacks. A rotation
+application of the same effect takes precedence with its own potency, stacks
+and duration. The global effect applies before the first local application
+and whenever the local effect expires or is consumed. For chance applications,
+the damage calculation uses the local stacks in outcomes where the application
+is active and the global effect in the remaining outcomes. Floating Grace's
 Mixed and Deluge choices average their respective 10% and 24% `dmgBonus`
 definitions over 12 seconds every 30 seconds (40% uptime), applying 4% and 9.6%
-through tracked effect rules. Without a global selection, rotation-applied Floating Grace retains its full bonus. Requirements still resolve per damage action: Qi Imbalance requires
+through tracked effect rules. Rotation-applied Floating Grace retains its full bonus. Requirements still resolve per damage action: Qi Imbalance requires
 Exhausted, and path-specific additions require the matching martial-art tag.
 The global Fearful Blade selection averages its effects over 15/20 uptime:
 attribute resistances -12 and Strength-only HP damage taken +6%. The Umbra
 selection keeps Soul-Shaken at five stacks with full uptime, while Shattered
 Stone averages its 5% defense reduction over 10/12 uptime (4.166666…%). These
-tracked-rule overrides do not change the underlying rotation-applied definitions.
-Reapplication preserves the averaged rules of a permanent global effect.
+averaged rules apply only while the global copy is active.
 These controls and their DPS comparisons use the same worker calculation as the
 baseline.
 
@@ -1199,6 +1206,14 @@ conversion's optional `fraction` for a partial transfer. Converted hits use
 the Normal attack range.
 
 `GuaranteedCrit` is an unconditional rate override: Critical Rate becomes 100% and every other outcome rate becomes zero.
+
+A rotation step can also force Critical, Affinity or Miss. Critical and Affinity take
+precedence over the normal rate route and built-in guarantees for the step's
+direct damage actions, including its composite components. Explicitly triggered
+skills with `inheritHitModifier: true` share the triggering cast's override. This
+covers Flute of the Tide's ripples, Scarlet Spin's later stages, and Rodent hits
+launched by the Infernal light attack routes. Force Miss suppresses the covered
+damage actions. Cast timing, resource costs and other authored actions still resolve.
 
 `SteadfastGuaranteedCrit` is a separate conditional rate override and only applies to skills tagged `BurningHeart` or `AnxiSoldier`:
 

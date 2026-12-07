@@ -313,3 +313,30 @@ The obsolete smaller-retune hint was removed because overlapping ranges cannot
 be described by one arbitrary order's marginal gain. Component rendering and
 placeholder/coverage checks were performed; browser and human language review
 were not performed.
+
+### Rotation interrupt timing — 2026-11-24
+
+`ui.app.fullCast`, `ui.app.interruptTiming`, and `ui.app.invalidInterrupt`
+were AI-translated and independently AI-reviewed in all eleven published
+non-English locales. The reviewers checked that the control lets a cast run
+to completion and that the error covers both a missing and an ineligible
+follow-up. These are simulator strings. No human language review was performed.
+
+### Rotation modifiers and timing labels — 2026-12-05
+
+Seven new simulator labels cover forced hit outcomes and the brief descriptions
+of timing points. Each of the eleven published non-English locales received
+independent AI review. Revisions clarify that the hit control chooses an
+outcome and that recovery describes the end of the cast animation. Critical,
+Affinity and Blossoms reuse the catalog's combat and resource terms.
+No browser or human language review was performed.
+
+The base-name cleanup reuses existing skill-name stems and short names.
+Flute of the Tide uses its existing localized base wording. Drunken Poet
+uses the Drink component's existing localized short name at 0 seconds.
+The Force Miss option uses the existing combat terminology for missed hits,
+with independent AI review in all eleven published non-English locales.
+
+The one-second Summon marker uses the terminology already used for Legion
+Summon and received independent AI review in all eleven published non-English
+locales. UI verification used automated editor tests.

@@ -1,6 +1,7 @@
 import attunementJson from "@gamedata/attunement.json"
 
 import { emptyStats } from "@/data/statDefinitions"
+import { skillCastDefinitions } from "@/skillInterrupts"
 import type { CharacterStats, EnemyProfile, WeaponId } from "@/types"
 
 import { attunementDamageMultiplier, attunementPenetrationMultiplier } from "./attunementStats"
@@ -1934,7 +1935,11 @@ function createTimelineEntryBuilder(
       unconditionalDamageEffects: row.unconditionalDamageEffects,
     }
     const buffs = trackedEffectMetadata(actionState.buffs).self
-    const debuffs = actionState.debuffs
+    const expectedFallbackDebuffs =
+      "expectedFallbackDebuffs" in actionState ? actionState.expectedFallbackDebuffs : undefined
+    const debuffs = expectedFallbackDebuffs
+      ? filterTrackedEffects(actionState.debuffs, effect => !expectedFallbackDebuffs.includes(effect.name))
+      : actionState.debuffs
     const resources = actionState.resources
     const skillTags = row.actionSkillTags?.[actionIndex] ?? row.skill?.tags ?? []
     const attributeWeapons = actionState.currentMartialArt
@@ -2088,11 +2093,17 @@ function createTimelineEntryBuilder(
           return resolvedEffects
         },
       )
-    const aggregateKey = JSON.stringify([actionState.unconditionalDamageEffects, skillStaticEffects.aggregated])
+    let activeAggregate = actionState.unconditionalDamageEffects
+    for (const name of expectedFallbackDebuffs ?? [])
+      activeAggregate = subtractUnconditionalDamageEffects(
+        activeAggregate,
+        actionState.debuffs.get(name)?.unconditionalDamageEffects,
+      )
+    const aggregateKey = JSON.stringify([activeAggregate, skillStaticEffects.aggregated])
     let aggregate = preparedAggregates.get(aggregateKey)
     if (!aggregate) {
       aggregate = addUnconditionalDamageEffects(
-        subtractUnconditionalDamageEffects(actionState.unconditionalDamageEffects, globalStatContributions),
+        subtractUnconditionalDamageEffects(activeAggregate, globalStatContributions),
         skillStaticEffects.aggregated,
       )
       preparedAggregates.set(aggregateKey, aggregate)
@@ -2548,10 +2559,14 @@ function rotationDamageResponse(baseline: RotationSimulationBaseline) {
   return total
 }
 
-export function calculateRotationBaseline(bundle: RotationSimulationBundle): RotationSimulationBaseline {
+export function calculateRotationBaseline(
+  bundle: RotationSimulationBundle,
+  collectInterruptTimes = false,
+): RotationSimulationBaseline {
   const timelineStartedAt = import.meta.env.DEV ? startCalculationPhase() : 0
   const state = rotationStatState(bundle)
-  const combatRuntime = resolveCombatTimeline(bundle.timeline, state, bundle.startAnchor)
+  const timelineInput = collectInterruptTimes ? { ...bundle.timeline, collectInterruptTimes } : bundle.timeline
+  const combatRuntime = resolveCombatTimeline(timelineInput, state, bundle.startAnchor)
   const timeline = combatRuntime.timeline
   if (import.meta.env.DEV) finishCalculationPhase("timelineConstruction", timelineStartedAt)
   const initialTimingStartedAt = import.meta.env.DEV ? startCalculationPhase() : 0
@@ -2629,6 +2644,7 @@ export function calculateRotationBaseline(bundle: RotationSimulationBundle): Rot
     baselineHealing,
     rawBaselineDamage,
   )
+  const castDefinitions = skillCastDefinitions(bundle.timeline.skills)
   metrics.breakdown = calculateBreakdown(
     timeline,
     actionBreakdowns,
@@ -2637,10 +2653,10 @@ export function calculateRotationBaseline(bundle: RotationSimulationBundle): Rot
     duration,
     rawBaselineDamage,
     baselineHealing,
-    bundle.timeline.skills,
+    castDefinitions,
   )
-  metrics.breakdown.groupedSkills = groupSkillBreakdown(metrics.breakdown.skills, bundle.timeline.skills)
-  metrics.breakdown.groupedHealingSkills = groupSkillBreakdown(metrics.breakdown.healingSkills, bundle.timeline.skills)
+  metrics.breakdown.groupedSkills = groupSkillBreakdown(metrics.breakdown.skills, castDefinitions)
+  metrics.breakdown.groupedHealingSkills = groupSkillBreakdown(metrics.breakdown.healingSkills, castDefinitions)
   metrics.expectedHawkwingStacks = averageExpectedBuffStack(resolvedSequence, "Hawkwing")
   if (import.meta.env.DEV) finishCalculationPhase("metricsAndBreakdown", metricsStartedAt)
   const result = {

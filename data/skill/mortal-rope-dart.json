@@ -1,6 +1,7 @@
 {
   "RodentsResilienceCharge": {
-    "name": "Rodent's Resilience [1.5s Charge]",
+    "interruptPriority": { "sourceSkillId": 20700101, "priority": 1 },
+    "name": "Rodent's Resilience",
     "shortName": "RD Charge",
     "castTime": 1.5,
     "action": [{ "type": "apply", "target": "self", "value": "RodentRampageEnhancement", "stack": 2, "time": 1.5 }],
@@ -9,6 +10,7 @@
     "tags": ["MartialArts", "MortalRopeDart", "RopeDart", "Charged"]
   },
   "RodentRampage": {
+    "interruptPriority": { "sourceSkillId": 20701001, "priority": 2 },
     "name": "Rodent Rampage",
     "shortName": "RD Special",
     "castTime": 0.541,
@@ -35,22 +37,25 @@
     "tags": ["MartialArts", "MortalRopeDart", "RopeDart", "Special"]
   },
   "Rodent": {
+    "inheritHitModifier": true,
     "name": "Rodent",
     "castTime": 0,
     "action": [
       {
         "type": "damage",
         "time": 0.5,
+        "afterCast": true,
         "phyCoef": { "function": "segment", "param1": "distance", "param2": [12], "param3": [0.348974526316, 0] },
         "attrCoef": { "function": "segment", "param1": "distance", "param2": [12], "param3": [0.348974526316, 0] }
       }
     ],
     "tags": ["DirectDamage", "MartialArts", "MortalRopeDart", "RopeDart", "MartialArtEffect", "Rodent", "Triggered"]
   },
-  "BladeboundThreadCancel": {
-    "name": "Bladebound Thread [Cancel]",
+  "BladeboundThread": {
+    "interruptPriority": { "sourceSkillId": 20701002, "priority": 2 },
+    "name": "Bladebound Thread",
     "shortName": "RD Q",
-    "castTime": 0.385,
+    "castTime": 1.1444444444444446,
     "cooldown": 8,
     "cooldownGroup": "BladeboundThread",
     "action": [
@@ -60,7 +65,11 @@
         "phyCoef": 0.0621375,
         "attrCoef": 0.0621375,
         "phyBonus": 17.5,
-        "attrBonus": 9.5
+        "attrBonus": 9.5,
+        "interrupt": {
+          "description": { "kind": "hit", "count": 1 },
+          "route": { "legacySkillId": "BladeboundThreadCancel", "actions": [0, 1, 2] }
+        }
       },
       { "type": "apply", "target": "target", "value": "VendettaToken", "time": 0.385 },
       {
@@ -69,6 +78,22 @@
         "value": "RodentHunt",
         "time": 0.385,
         "requirement": [{ "target": "self", "value": "VendettaT3" }]
+      },
+      {
+        "type": "damage",
+        "time": 0.49333333333333335,
+        "phyCoef": 0.0621375,
+        "attrCoef": 0.0621375,
+        "phyBonus": 17.5,
+        "attrBonus": 9.5
+      },
+      {
+        "type": "damage",
+        "time": 0.6972536683333334,
+        "phyCoef": 0.0621375,
+        "attrCoef": 0.0621375,
+        "phyBonus": 17.5,
+        "attrBonus": 9.5
       }
     ],
     "martialArt": "mortalRopeDart",

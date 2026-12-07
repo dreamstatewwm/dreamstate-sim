@@ -1,34 +1,21 @@
 {
   "EchoesOfAThousandPlants": {
+    "interruptPriority": { "sourceSkillId": 20602103, "priority": 2 },
     "name": "Echoes of a Thousand Plants",
     "shortName": "Umbrella Special",
     "castTime": 1.2,
     "cooldown": 30,
     "cooldownGroup": "EchoesOfAThousandPlants",
     "action": [
-      { "type": "damage", "phyCoef": 0.54, "phyBonus": 149, "attrBonus": 82, "time": 0.625, "attrCoef": 0.54 },
       {
-        "type": "apply",
-        "target": "self",
-        "value": "EchoesOfAThousandPlants",
-        "stack": 1,
-        "reapply": true,
-        "time": 0.625
-      }
-    ],
-    "modifier": [{ "requirement": [{ "target": "self", "value": "MendingLoomT1" }], "effect": { "cooldown": 1 } }],
-    "tags": ["DirectDamage", "MartialArts", "Special", "Umbrella", "SoulshadeUmbrella", "EchoesOfAThousandPlants"],
-    "martialArt": "soulshadeUmbrella",
-    "weapon": "Umbrella"
-  },
-  "EchoesOfAThousandPlantsCancel": {
-    "name": "Echoes of a Thousand Plants [Cancel]",
-    "shortName": "Umbrella Special [Cancel]",
-    "castTime": 0.625,
-    "cooldown": 30,
-    "cooldownGroup": "EchoesOfAThousandPlants",
-    "action": [
-      { "type": "damage", "phyCoef": 0.54, "phyBonus": 149, "attrBonus": 82, "time": 0.625, "attrCoef": 0.54 },
+        "type": "damage",
+        "phyCoef": 0.54,
+        "phyBonus": 149,
+        "attrBonus": 82,
+        "time": 0.625,
+        "attrCoef": 0.54,
+        "interrupt": { "route": { "legacySkillId": "EchoesOfAThousandPlantsCancel" } }
+      },
       {
         "type": "apply",
         "target": "self",
@@ -45,7 +32,7 @@
   },
   "EchoesOfAThousandPlantsFanQQ": {
     "name": "Echoes of a Thousand Plants",
-    "shortName": "Umbrella Special [Cancel]",
+    "shortName": "Umbrella Special",
     "castTime": 0.625,
     "cooldown": 30,
     "cooldownGroup": "EchoesOfAThousandPlants",
@@ -63,6 +50,8 @@
     "tags": ["Triggered", "EchoesOfAThousandPlants"]
   },
   "FloatingGrace": {
+    "interruptAtActionTimes": true,
+    "interruptPriority": { "sourceSkillId": 20602101, "priority": 2 },
     "name": "Floating Grace",
     "shortName": "Umbrella Q",
     "group": true,

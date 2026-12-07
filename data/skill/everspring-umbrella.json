@@ -1,5 +1,6 @@
 {
   "DreamwroughtBubbles": {
+    "interruptPriority": { "sourceSkillId": 20603201, "priority": 2 },
     "name": "Dreamwrought Bubbles",
     "shortName": "Umbrella Heavy Charged",
     "castTime": 0,
@@ -26,11 +27,13 @@
     ]
   },
   "ScarletSpin": {
+    "interruptPriority": { "sourceSkillId": 20603202, "priority": 2 },
     "name": "Scarlet Spin",
     "cooldown": 20,
     "ignorePing": true,
     "shortName": "Umbrella Q",
     "castTime": 12,
+    "fullCastDescription": { "kind": "throws", "count": 14 },
     "editableCastTime": { "effect": "FlowerBurial", "max": 12, "required": true },
     "action": [
       { "type": "consume", "target": "self", "value": "PhantomUmbrellaThrow", "stack": "all", "time": 0 },
@@ -54,6 +57,7 @@
     "skillBreakdownCategory": "Scarlet Spin"
   },
   "ScarletSpinStage1": {
+    "inheritHitModifier": true,
     "name": "Scarlet Spin Stage 1",
     "shortName": "Umbrella Q1",
     "castTime": 2.000769230769231,
@@ -198,6 +202,7 @@
     "skillBreakdownCategory": "Scarlet Spin"
   },
   "ScarletSpinStage2": {
+    "inheritHitModifier": true,
     "name": "Scarlet Spin Stage 2",
     "shortName": "Umbrella Q2",
     "castTime": 1.6675,
@@ -342,6 +347,7 @@
     "skillBreakdownCategory": "Scarlet Spin"
   },
   "ScarletSpinStage3": {
+    "inheritHitModifier": true,
     "name": "Scarlet Spin Stage 3",
     "shortName": "Umbrella Q3",
     "castTime": 1.909090909090909,
@@ -480,6 +486,7 @@
     "skillBreakdownCategory": "Scarlet Spin"
   },
   "ScarletSpinStage4": {
+    "inheritHitModifier": true,
     "name": "Scarlet Spin Stage 4",
     "shortName": "Umbrella Q4",
     "castTime": 1.5763636363636362,
@@ -700,6 +707,7 @@
     "tags": ["Umbrella", "EverspringUmbrella", "MartialArt", "SubAction"]
   },
   "DreamwroughtBubblesRelease": {
+    "interruptPriority": { "sourceSkillId": 20603201, "priority": 2 },
     "name": "Dreamwrought Bubbles [Release]",
     "ignorePing": true,
     "castTime": 1,
@@ -769,6 +777,7 @@
     "tags": ["Triggered", "EverspringUmbrella", "PhantomUmbrella"]
   },
   "CycloneWaltz": {
+    "interruptPriority": { "sourceSkillId": 20603102, "priority": 2 },
     "name": "Cyclone Waltz",
     "shortName": "Umbrella Special",
     "castTime": 3.95,
@@ -873,7 +882,10 @@
     "skillBreakdownCategory": "Cyclone Waltz"
   },
   "CycloneWaltzReturn": {
-    "name": "Cyclone Waltz [Return]",
+    "legacyMissSkillId": "CycloneWaltzReturnNoHit",
+    "interruptAtActionTimes": true,
+    "interruptPriority": { "sourceSkillId": 20603103, "priority": 3 },
+    "name": "Cyclone Waltz",
     "shortName": "Umbrella Special Return",
     "castTime": 0.65,
     "martialArt": "everspring",
@@ -973,15 +985,5 @@
       },
       { "type": "consume", "target": "self", "value": "CyclonePhantomChime", "time": 0.01 }
     ]
-  },
-  "CycloneWaltzReturnNoHit": {
-    "name": "Cyclone Waltz [Return][No Hit]",
-    "shortName": "Umbrella Special Return [No Hit]",
-    "castTime": 0.65,
-    "martialArt": "everspring",
-    "weapon": "Umbrella",
-    "tags": ["MartialArts", "DirectDamage", "Umbrella", "EverspringUmbrella", "Special"],
-    "action": [{ "type": "consume", "target": "self", "value": "PhantomUmbrella", "stack": "all", "time": 0.2 }],
-    "skillBreakdownCategory": "Cyclone Waltz"
   }
 }

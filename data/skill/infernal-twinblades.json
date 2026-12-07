@@ -1,5 +1,6 @@
 {
   "Flamelash": {
+    "interruptPriority": { "sourceSkillId": 20502003, "priority": 2 },
     "name": "Flamelash",
     "shortName": "Flamelash",
     "castTime": 0.85,
@@ -9,6 +10,8 @@
     "tags": ["MartialArts", "InfernalTwinblades", "DualBlades", "Special"]
   },
   "AddledMind": {
+    "interruptAtActionTimes": true,
+    "interruptPriority": { "sourceSkillId": 20502001, "priority": 2 },
     "name": "Addled Mind",
     "shortName": "DB Q",
     "castTime": 0.744,
@@ -72,51 +75,69 @@
     "tags": ["DirectDamage", "MartialArts", "MartialArt", "InfernalTwinblades", "DualBlades", "AddledMind"]
   },
   "InfernalLight1": {
+    "interruptPriority": { "sourceSkillId": 20501001, "priority": 1 },
     "ignorePing": true,
     "name": "Light Attack 1",
     "shortName": "A1",
     "skillBreakdownCategory": "Light Attack",
     "castTime": 0.43,
     "action": [
-      { "type": "damage", "time": 0.339, "phyCoef": 0.42049, "attrCoef": 0.42049, "phyBonus": 117, "attrBonus": 64 },
+      {
+        "type": "damage",
+        "time": 0.339,
+        "phyCoef": 0.42049,
+        "attrCoef": 0.42049,
+        "phyBonus": 117,
+        "attrBonus": 64,
+        "interrupt": { "afterWait": { "Flamelash": 0.021 }, "route": { "legacySkillId": "InfernalLight1Cancel" } }
+      },
       { "type": "addResource", "value": "Hellfire", "amount": 10, "time": 0.339 },
       { "type": "consume", "target": "self", "value": "InfernalLightCombo", "stack": "all", "time": 0 },
       { "type": "apply", "target": "self", "value": "InfernalLightCombo", "stack": 2, "duration": 0.794, "time": 0 }
     ],
     "martialArt": "infernalTwinblades",
     "weapon": "DualBlades",
-    "tags": ["DirectDamage", "MartialArts", "InfernalTwinblades", "DualBlades", "Light", "InfernalLight1"]
-  },
-  "InfernalLight1Rodent": {
-    "ignorePing": true,
-    "name": "Light Attack 1 [Rodent]",
-    "shortName": "A1 [Rodent]",
-    "skillBreakdownCategory": "Light Attack",
-    "castTime": 0,
-    "action": [
+    "tags": ["DirectDamage", "MartialArts", "InfernalTwinblades", "DualBlades", "Light", "InfernalLight1"],
+    "interruptRoutes": [
       {
-        "type": "trigger",
-        "value": "Rodent",
-        "time": 0,
-        "requirement": [
-          {
-            "operator": "or",
-            "operand": [
-              { "target": "self", "value": "RodentRampage" },
-              { "target": "self", "value": "EnhancedRodentRampage" }
-            ]
-          },
-          { "target": "distance", "comparison": "<", "amount": 12 }
-        ]
+        "event": { "action": 0 },
+        "description": { "kind": "skillShortName", "skillId": "Rodent" },
+        "completesCast": true,
+        "route": {
+          "legacySkillId": "InfernalLight1Rodent",
+          "fields": { "tags": ["MartialArts", "InfernalTwinblades", "DualBlades", "Light", "InfernalLight1"] },
+          "unset": ["interruptPriority"],
+          "actions": [
+            {
+              "type": "trigger",
+              "value": "Rodent",
+              "time": 0,
+              "requirement": [
+                {
+                  "operator": "or",
+                  "operand": [
+                    { "target": "self", "value": "RodentRampage" },
+                    { "target": "self", "value": "EnhancedRodentRampage" }
+                  ]
+                },
+                { "target": "distance", "comparison": "<", "amount": 12 }
+              ]
+            },
+            2,
+            3
+          ]
+        }
       },
-      { "type": "consume", "target": "self", "value": "InfernalLightCombo", "stack": "all", "time": 0 },
-      { "type": "apply", "target": "self", "value": "InfernalLightCombo", "stack": 2, "duration": 0.794, "time": 0 }
-    ],
-    "martialArt": "infernalTwinblades",
-    "weapon": "DualBlades",
-    "tags": ["MartialArts", "InfernalTwinblades", "DualBlades", "Light", "InfernalLight1"]
+      {
+        "event": { "action": 1 },
+        "description": { "kind": "alias", "skillId": "InfernalLight1Combo" },
+        "completesCast": true,
+        "route": { "legacySkillId": "InfernalLight1Combo", "actions": [2, 3], "fields": { "castTime": 0.23 } }
+      }
+    ]
   },
   "InfernalLight2": {
+    "interruptPriority": { "sourceSkillId": 20501002, "priority": 1 },
     "ignorePing": true,
     "name": "Light Attack 2",
     "shortName": "A2",
@@ -124,7 +145,15 @@
     "castTime": 0.47,
     "action": [
       { "type": "damage", "time": 0.242, "phyCoef": 0.22542, "attrCoef": 0.22542, "phyBonus": 63, "attrBonus": 34 },
-      { "type": "damage", "time": 0.343, "phyCoef": 0.22542, "attrCoef": 0.22542, "phyBonus": 63, "attrBonus": 34 },
+      {
+        "type": "damage",
+        "time": 0.343,
+        "phyCoef": 0.22542,
+        "attrCoef": 0.22542,
+        "phyBonus": 63,
+        "attrBonus": 34,
+        "interrupt": { "route": { "legacySkillId": "InfernalLight2Cancel" } }
+      },
       { "type": "addResource", "value": "Hellfire", "amount": 5, "time": 0.242 },
       { "type": "addResource", "value": "Hellfire", "amount": 5, "time": 0.343 },
       { "type": "consume", "target": "self", "value": "InfernalLightCombo", "stack": "all", "time": 0 },
@@ -132,9 +161,47 @@
     ],
     "martialArt": "infernalTwinblades",
     "weapon": "DualBlades",
-    "tags": ["DirectDamage", "MartialArts", "InfernalTwinblades", "DualBlades", "Light", "InfernalLight2"]
+    "tags": ["DirectDamage", "MartialArts", "InfernalTwinblades", "DualBlades", "Light", "InfernalLight2"],
+    "interruptRoutes": [
+      {
+        "event": { "action": 0 },
+        "description": { "kind": "skillShortName", "skillId": "Rodent" },
+        "completesCast": true,
+        "route": {
+          "legacySkillId": "InfernalLight2Rodent",
+          "fields": { "tags": ["MartialArts", "InfernalTwinblades", "DualBlades", "Light", "InfernalLight2"] },
+          "unset": ["interruptPriority"],
+          "actions": [
+            {
+              "type": "trigger",
+              "value": "Rodent",
+              "time": 0,
+              "requirement": [
+                {
+                  "operator": "or",
+                  "operand": [
+                    { "target": "self", "value": "RodentRampage" },
+                    { "target": "self", "value": "EnhancedRodentRampage" }
+                  ]
+                },
+                { "target": "distance", "comparison": "<", "amount": 12 }
+              ]
+            },
+            4,
+            5
+          ]
+        }
+      },
+      {
+        "event": { "action": 1 },
+        "description": { "kind": "alias", "skillId": "InfernalLight2Combo" },
+        "completesCast": true,
+        "route": { "legacySkillId": "InfernalLight2Combo", "actions": [4, 5], "fields": { "castTime": 0.23 } }
+      }
+    ]
   },
   "InfernalLight3": {
+    "interruptPriority": { "sourceSkillId": 20501003, "priority": 1 },
     "ignorePing": true,
     "name": "Light Attack 3",
     "shortName": "A3",
@@ -142,126 +209,124 @@
     "castTime": 0.6,
     "action": [
       { "type": "damage", "time": 0.248, "phyCoef": 0.2886, "attrCoef": 0.2886, "phyBonus": 80.5, "attrBonus": 43.5 },
-      { "type": "damage", "time": 0.419, "phyCoef": 0.2886, "attrCoef": 0.2886, "phyBonus": 80.5, "attrBonus": 43.5 },
-      { "type": "addResource", "value": "Hellfire", "amount": 5, "time": 0.248 },
-      { "type": "addResource", "value": "Hellfire", "amount": 5, "time": 0.419 },
-      { "type": "consume", "target": "self", "value": "InfernalLightCombo", "stack": "all", "time": 0 },
-      { "type": "apply", "target": "self", "value": "InfernalLightCombo", "stack": 4, "duration": 1.059, "time": 0 }
-    ],
-    "martialArt": "infernalTwinblades",
-    "weapon": "DualBlades",
-    "tags": ["DirectDamage", "MartialArts", "InfernalTwinblades", "DualBlades", "Light", "InfernalLight3"]
-  },
-  "InfernalLight3Cancel": {
-    "ignorePing": true,
-    "name": "Light Attack 3 [Cancel]",
-    "shortName": "A3 [Cancel]",
-    "skillBreakdownCategory": "Light Attack",
-    "castTime": 0.419,
-    "action": [
-      { "type": "damage", "time": 0.248, "phyCoef": 0.2886, "attrCoef": 0.2886, "phyBonus": 80.5, "attrBonus": 43.5 },
-      { "type": "damage", "time": 0.419, "phyCoef": 0.2886, "attrCoef": 0.2886, "phyBonus": 80.5, "attrBonus": 43.5 },
-      { "type": "addResource", "value": "Hellfire", "amount": 5, "time": 0.248 },
-      { "type": "addResource", "value": "Hellfire", "amount": 5, "time": 0.419 },
-      { "type": "consume", "target": "self", "value": "InfernalLightCombo", "stack": "all", "time": 0 },
-      { "type": "apply", "target": "self", "value": "InfernalLightCombo", "stack": 4, "duration": 1.059, "time": 0 }
-    ],
-    "martialArt": "infernalTwinblades",
-    "weapon": "DualBlades",
-    "tags": ["DirectDamage", "MartialArts", "InfernalTwinblades", "DualBlades", "Light", "InfernalLight3"]
-  },
-  "InfernalLight3Rodent": {
-    "ignorePing": true,
-    "name": "Light Attack 3 [Rodent]",
-    "shortName": "A3 [Rodent]",
-    "skillBreakdownCategory": "Light Attack",
-    "castTime": 0,
-    "action": [
       {
-        "type": "trigger",
-        "value": "Rodent",
-        "time": 0,
-        "requirement": [
-          {
-            "operator": "or",
-            "operand": [
-              { "target": "self", "value": "RodentRampage" },
-              { "target": "self", "value": "EnhancedRodentRampage" }
-            ]
-          },
-          { "target": "distance", "comparison": "<", "amount": 12 }
-        ]
+        "type": "damage",
+        "time": 0.419,
+        "phyCoef": 0.2886,
+        "attrCoef": 0.2886,
+        "phyBonus": 80.5,
+        "attrBonus": 43.5,
+        "interrupt": { "route": { "legacySkillId": "InfernalLight3Cancel" } }
       },
+      { "type": "addResource", "value": "Hellfire", "amount": 5, "time": 0.248 },
+      { "type": "addResource", "value": "Hellfire", "amount": 5, "time": 0.419 },
       { "type": "consume", "target": "self", "value": "InfernalLightCombo", "stack": "all", "time": 0 },
       { "type": "apply", "target": "self", "value": "InfernalLightCombo", "stack": 4, "duration": 1.059, "time": 0 }
     ],
     "martialArt": "infernalTwinblades",
     "weapon": "DualBlades",
-    "tags": ["MartialArts", "InfernalTwinblades", "DualBlades", "Light", "InfernalLight3"]
+    "tags": ["DirectDamage", "MartialArts", "InfernalTwinblades", "DualBlades", "Light", "InfernalLight3"],
+    "interruptRoutes": [
+      {
+        "event": { "action": 0 },
+        "description": { "kind": "skillShortName", "skillId": "Rodent" },
+        "completesCast": true,
+        "route": {
+          "legacySkillId": "InfernalLight3Rodent",
+          "fields": { "tags": ["MartialArts", "InfernalTwinblades", "DualBlades", "Light", "InfernalLight3"] },
+          "unset": ["interruptPriority"],
+          "actions": [
+            {
+              "type": "trigger",
+              "value": "Rodent",
+              "time": 0,
+              "requirement": [
+                {
+                  "operator": "or",
+                  "operand": [
+                    { "target": "self", "value": "RodentRampage" },
+                    { "target": "self", "value": "EnhancedRodentRampage" }
+                  ]
+                },
+                { "target": "distance", "comparison": "<", "amount": 12 }
+              ]
+            },
+            4,
+            5
+          ]
+        }
+      },
+      {
+        "event": { "action": 3 },
+        "description": { "kind": "alias", "skillId": "InfernalLight3Combo" },
+        "completesCast": true,
+        "route": {
+          "legacySkillId": "InfernalLight3Combo",
+          "fields": { "interruptAtActionTimes": true, "castTime": 0.26 },
+          "actions": [0, 2, 4, 5]
+        }
+      }
+    ]
   },
   "InfernalLight4": {
+    "interruptPriority": { "sourceSkillId": 20501004, "priority": 1 },
     "ignorePing": true,
     "name": "Light Attack 4",
     "shortName": "A4",
     "skillBreakdownCategory": "Light Attack",
     "castTime": 0.529,
     "action": [
-      { "type": "damage", "time": 0.167, "phyCoef": 0.254095, "attrCoef": 0.254095, "phyBonus": 71, "attrBonus": 38.5 },
-      { "type": "damage", "time": 0.167, "phyCoef": 0.254095, "attrCoef": 0.254095, "phyBonus": 71, "attrBonus": 38.5 },
-      { "type": "addResource", "value": "Hellfire", "amount": 5, "time": 0.167 },
-      { "type": "addResource", "value": "Hellfire", "amount": 5, "time": 0.167 },
-      { "type": "consume", "target": "self", "value": "InfernalLightCombo", "stack": "all", "time": 0 }
-    ],
-    "martialArt": "infernalTwinblades",
-    "weapon": "DualBlades",
-    "tags": ["DirectDamage", "MartialArts", "InfernalTwinblades", "DualBlades", "Light", "InfernalLight4"]
-  },
-  "InfernalLight4Cancel": {
-    "ignorePing": true,
-    "name": "Light Attack 4 [Cancel]",
-    "shortName": "A4 [Cancel]",
-    "skillBreakdownCategory": "Light Attack",
-    "castTime": 0.167,
-    "action": [
-      { "type": "damage", "time": 0.167, "phyCoef": 0.254095, "attrCoef": 0.254095, "phyBonus": 71, "attrBonus": 38.5 },
-      { "type": "damage", "time": 0.167, "phyCoef": 0.254095, "attrCoef": 0.254095, "phyBonus": 71, "attrBonus": 38.5 },
-      { "type": "addResource", "value": "Hellfire", "amount": 5, "time": 0.167 },
-      { "type": "addResource", "value": "Hellfire", "amount": 5, "time": 0.167 },
-      { "type": "consume", "target": "self", "value": "InfernalLightCombo", "stack": "all", "time": 0 }
-    ],
-    "martialArt": "infernalTwinblades",
-    "weapon": "DualBlades",
-    "tags": ["DirectDamage", "MartialArts", "InfernalTwinblades", "DualBlades", "Light", "InfernalLight4"]
-  },
-  "InfernalLight4Rodent": {
-    "ignorePing": true,
-    "name": "Light Attack 4 [Rodent]",
-    "shortName": "A4 [Rodent]",
-    "skillBreakdownCategory": "Light Attack",
-    "castTime": 0,
-    "action": [
       {
-        "type": "trigger",
-        "value": "Rodent",
-        "time": 0,
-        "requirement": [
-          {
-            "operator": "or",
-            "operand": [
-              { "target": "self", "value": "RodentRampage" },
-              { "target": "self", "value": "EnhancedRodentRampage" }
-            ]
-          },
-          { "target": "distance", "comparison": "<", "amount": 12 }
-        ]
+        "type": "damage",
+        "time": 0.167,
+        "phyCoef": 0.254095,
+        "attrCoef": 0.254095,
+        "phyBonus": 71,
+        "attrBonus": 38.5,
+        "interrupt": { "route": { "legacySkillId": "InfernalLight4Cancel" } }
       },
+      { "type": "damage", "time": 0.167, "phyCoef": 0.254095, "attrCoef": 0.254095, "phyBonus": 71, "attrBonus": 38.5 },
+      { "type": "addResource", "value": "Hellfire", "amount": 5, "time": 0.167 },
+      { "type": "addResource", "value": "Hellfire", "amount": 5, "time": 0.167 },
       { "type": "consume", "target": "self", "value": "InfernalLightCombo", "stack": "all", "time": 0 }
     ],
     "martialArt": "infernalTwinblades",
     "weapon": "DualBlades",
-    "tags": ["MartialArts", "InfernalTwinblades", "DualBlades", "Light", "InfernalLight4"]
+    "tags": ["DirectDamage", "MartialArts", "InfernalTwinblades", "DualBlades", "Light", "InfernalLight4"],
+    "interruptRoutes": [
+      {
+        "event": { "action": 0 },
+        "description": { "kind": "skillShortName", "skillId": "Rodent" },
+        "completesCast": true,
+        "route": {
+          "legacySkillId": "InfernalLight4Rodent",
+          "fields": { "tags": ["MartialArts", "InfernalTwinblades", "DualBlades", "Light", "InfernalLight4"] },
+          "unset": ["interruptPriority"],
+          "actions": [
+            {
+              "type": "trigger",
+              "value": "Rodent",
+              "time": 0,
+              "requirement": [
+                {
+                  "operator": "or",
+                  "operand": [
+                    { "target": "self", "value": "RodentRampage" },
+                    { "target": "self", "value": "EnhancedRodentRampage" }
+                  ]
+                },
+                { "target": "distance", "comparison": "<", "amount": 12 }
+              ]
+            },
+            4
+          ]
+        }
+      }
+    ]
   },
   "InfernalFlamelashLight1": {
+    "interruptAtActionTimes": true,
+    "interruptPriority": { "sourceSkillId": 20501011, "priority": 1 },
     "ignorePing": true,
     "name": "Blade of Heaven's Wrath 1",
     "shortName": "FA1",
@@ -286,9 +351,62 @@
       "InfernalFlamelashLight1",
       "BladeOfHeavensWrath",
       "Empowered"
+    ],
+    "interruptRoutes": [
+      {
+        "event": { "action": 0 },
+        "description": { "kind": "skillShortName", "skillId": "Rodent" },
+        "completesCast": true,
+        "route": {
+          "legacySkillId": "InfernalFlamelashLight1Rodent",
+          "fields": {
+            "tags": [
+              "MartialArts",
+              "InfernalTwinblades",
+              "DualBlades",
+              "Light",
+              "InfernalFlamelashLight1",
+              "BladeOfHeavensWrath",
+              "Empowered"
+            ]
+          },
+          "unset": ["interruptPriority"],
+          "actions": [
+            {
+              "type": "trigger",
+              "value": "Rodent",
+              "time": 0,
+              "requirement": [
+                {
+                  "operator": "or",
+                  "operand": [
+                    { "target": "self", "value": "RodentRampage" },
+                    { "target": "self", "value": "EnhancedRodentRampage" }
+                  ]
+                },
+                { "target": "distance", "comparison": "<", "amount": 12 }
+              ]
+            },
+            4,
+            5
+          ]
+        }
+      },
+      {
+        "event": { "action": 3 },
+        "description": { "kind": "alias", "skillId": "InfernalFlamelashLight1Combo" },
+        "completesCast": true,
+        "route": {
+          "legacySkillId": "InfernalFlamelashLight1Combo",
+          "fields": { "interruptAtActionTimes": true, "castTime": 0.186 },
+          "actions": [0, 2, 4, 5]
+        }
+      }
     ]
   },
   "InfernalFlamelashLight2": {
+    "interruptAtActionTimes": true,
+    "interruptPriority": { "sourceSkillId": 20501011, "priority": 1 },
     "ignorePing": true,
     "name": "Blade of Heaven's Wrath 2",
     "shortName": "FA2",
@@ -311,46 +429,58 @@
       "InfernalFlamelashLight2",
       "BladeOfHeavensWrath",
       "Empowered"
-    ]
-  },
-  "InfernalFlamelashLight2Rodent": {
-    "ignorePing": true,
-    "name": "Blade of Heaven's Wrath 2 [Rodent]",
-    "shortName": "FA2 [Rodent]",
-    "skillBreakdownCategory": "Blade of Heaven's Wrath",
-    "castTime": 0,
-    "action": [
+    ],
+    "interruptRoutes": [
       {
-        "type": "trigger",
-        "value": "Rodent",
-        "time": 0,
-        "requirement": [
-          {
-            "operator": "or",
-            "operand": [
-              { "target": "self", "value": "RodentRampage" },
-              { "target": "self", "value": "EnhancedRodentRampage" }
+        "event": { "action": 0 },
+        "description": { "kind": "skillShortName", "skillId": "Rodent" },
+        "completesCast": true,
+        "route": {
+          "legacySkillId": "InfernalFlamelashLight2Rodent",
+          "fields": {
+            "tags": [
+              "MartialArts",
+              "InfernalTwinblades",
+              "DualBlades",
+              "Light",
+              "InfernalFlamelashLight2",
+              "BladeOfHeavensWrath",
+              "Empowered"
             ]
           },
-          { "target": "distance", "comparison": "<", "amount": 12 }
-        ]
+          "unset": ["interruptPriority"],
+          "actions": [
+            {
+              "type": "trigger",
+              "value": "Rodent",
+              "time": 0,
+              "requirement": [
+                {
+                  "operator": "or",
+                  "operand": [
+                    { "target": "self", "value": "RodentRampage" },
+                    { "target": "self", "value": "EnhancedRodentRampage" }
+                  ]
+                },
+                { "target": "distance", "comparison": "<", "amount": 12 }
+              ]
+            },
+            2,
+            3
+          ]
+        }
       },
-      { "type": "consume", "target": "self", "value": "InfernalFlamelashCombo", "stack": "all", "time": 0 },
-      { "type": "apply", "target": "self", "value": "InfernalFlamelashCombo", "stack": 3, "duration": 0.75, "time": 0 }
-    ],
-    "martialArt": "infernalTwinblades",
-    "weapon": "DualBlades",
-    "tags": [
-      "MartialArts",
-      "InfernalTwinblades",
-      "DualBlades",
-      "Light",
-      "InfernalFlamelashLight2",
-      "BladeOfHeavensWrath",
-      "Empowered"
+      {
+        "event": { "action": 1 },
+        "description": { "kind": "alias", "skillId": "InfernalFlamelashLight2Combo" },
+        "completesCast": true,
+        "route": { "legacySkillId": "InfernalFlamelashLight2Combo", "actions": [2, 3], "fields": { "castTime": 0.26 } }
+      }
     ]
   },
   "InfernalFlamelashLight3": {
+    "interruptAtActionTimes": true,
+    "interruptPriority": { "sourceSkillId": 20501011, "priority": 1 },
     "ignorePing": true,
     "name": "Blade of Heaven's Wrath 3",
     "shortName": "FA3",
@@ -443,9 +573,62 @@
       "InfernalFlamelashLight3",
       "BladeOfHeavensWrath",
       "Empowered"
+    ],
+    "interruptRoutes": [
+      {
+        "event": { "action": 0 },
+        "description": { "kind": "skillShortName", "skillId": "Rodent" },
+        "completesCast": true,
+        "route": {
+          "legacySkillId": "InfernalFlamelashLight3Rodent",
+          "fields": {
+            "tags": [
+              "MartialArts",
+              "InfernalTwinblades",
+              "DualBlades",
+              "Light",
+              "InfernalFlamelashLight3",
+              "BladeOfHeavensWrath",
+              "Empowered"
+            ]
+          },
+          "unset": ["interruptPriority"],
+          "actions": [
+            {
+              "type": "trigger",
+              "value": "Rodent",
+              "time": 0,
+              "requirement": [
+                {
+                  "operator": "or",
+                  "operand": [
+                    { "target": "self", "value": "RodentRampage" },
+                    { "target": "self", "value": "EnhancedRodentRampage" }
+                  ]
+                },
+                { "target": "distance", "comparison": "<", "amount": 12 }
+              ]
+            },
+            16,
+            17
+          ]
+        }
+      },
+      {
+        "event": { "action": 1 },
+        "description": { "kind": "alias", "skillId": "InfernalFlamelashLight3Combo" },
+        "completesCast": true,
+        "route": {
+          "legacySkillId": "InfernalFlamelashLight3Combo",
+          "actions": [16, 17],
+          "fields": { "castTime": 0.217 }
+        }
+      }
     ]
   },
   "InfernalFlamelashLight4": {
+    "interruptAtActionTimes": true,
+    "interruptPriority": { "sourceSkillId": 20501011, "priority": 1 },
     "ignorePing": true,
     "name": "Blade of Heaven's Wrath 4",
     "shortName": "FA4",
@@ -511,46 +694,61 @@
       "InfernalFlamelashLight4",
       "BladeOfHeavensWrath",
       "Empowered"
-    ]
-  },
-  "InfernalFlamelashLight4Rodent": {
-    "ignorePing": true,
-    "name": "Blade of Heaven's Wrath 4 [Rodent]",
-    "shortName": "FA4 [Rodent]",
-    "skillBreakdownCategory": "Blade of Heaven's Wrath",
-    "castTime": 0,
-    "action": [
+    ],
+    "interruptRoutes": [
       {
-        "type": "trigger",
-        "value": "Rodent",
-        "time": 0,
-        "requirement": [
-          {
-            "operator": "or",
-            "operand": [
-              { "target": "self", "value": "RodentRampage" },
-              { "target": "self", "value": "EnhancedRodentRampage" }
+        "event": { "action": 0 },
+        "description": { "kind": "skillShortName", "skillId": "Rodent" },
+        "completesCast": true,
+        "route": {
+          "legacySkillId": "InfernalFlamelashLight4Rodent",
+          "fields": {
+            "tags": [
+              "MartialArts",
+              "InfernalTwinblades",
+              "DualBlades",
+              "Light",
+              "InfernalFlamelashLight4",
+              "BladeOfHeavensWrath",
+              "Empowered"
             ]
           },
-          { "target": "distance", "comparison": "<", "amount": 12 }
-        ]
+          "unset": ["interruptPriority"],
+          "actions": [
+            {
+              "type": "trigger",
+              "value": "Rodent",
+              "time": 0,
+              "requirement": [
+                {
+                  "operator": "or",
+                  "operand": [
+                    { "target": "self", "value": "RodentRampage" },
+                    { "target": "self", "value": "EnhancedRodentRampage" }
+                  ]
+                },
+                { "target": "distance", "comparison": "<", "amount": 12 }
+              ]
+            },
+            10,
+            11
+          ]
+        }
       },
-      { "type": "consume", "target": "self", "value": "InfernalFlamelashCombo", "stack": "all", "time": 0 },
-      { "type": "apply", "target": "self", "value": "InfernalFlamelashCombo", "stack": 5, "duration": 1.1, "time": 0 }
-    ],
-    "martialArt": "infernalTwinblades",
-    "weapon": "DualBlades",
-    "tags": [
-      "MartialArts",
-      "InfernalTwinblades",
-      "DualBlades",
-      "Light",
-      "InfernalFlamelashLight4",
-      "BladeOfHeavensWrath",
-      "Empowered"
+      {
+        "event": { "action": 1 },
+        "description": { "kind": "alias", "skillId": "InfernalFlamelashLight4Combo" },
+        "completesCast": true,
+        "route": {
+          "legacySkillId": "InfernalFlamelashLight4Combo",
+          "actions": [10, 11],
+          "fields": { "castTime": 0.26 }
+        }
+      }
     ]
   },
   "InfernalFlamelashLight5": {
+    "interruptPriority": { "sourceSkillId": 20501011, "priority": 1 },
     "ignorePing": true,
     "name": "Blade of Heaven's Wrath 5",
     "shortName": "FA5",
@@ -599,7 +797,8 @@
         "phyCoef": 0.506832,
         "attrCoef": 0.506832,
         "phyBonus": 140.4,
-        "attrBonus": 76.4
+        "attrBonus": 76.4,
+        "interrupt": { "route": { "legacySkillId": "InfernalFlamelashLight5Cancel" } }
       },
       {
         "type": "trigger",
@@ -649,418 +848,46 @@
       "InfernalFlamelashLight5",
       "BladeOfHeavensWrath",
       "Empowered"
-    ]
-  },
-  "InfernalFlamelashLight5Cancel": {
-    "ignorePing": true,
-    "name": "Blade of Heaven's Wrath 5 [Cancel]",
-    "shortName": "FA5 [Cancel]",
-    "skillBreakdownCategory": "Blade of Heaven's Wrath",
-    "castTime": 1.023,
-    "action": [
+    ],
+    "interruptRoutes": [
       {
-        "type": "damage",
-        "time": 0.342,
-        "phyCoef": 0.506832,
-        "attrCoef": 0.506832,
-        "phyBonus": 140.4,
-        "attrBonus": 76.4
-      },
-      { "type": "addResource", "value": "Hellfire", "amount": 2, "time": 0.342 },
-      {
-        "type": "damage",
-        "time": 0.443,
-        "phyCoef": 0.506832,
-        "attrCoef": 0.506832,
-        "phyBonus": 140.4,
-        "attrBonus": 76.4
-      },
-      { "type": "addResource", "value": "Hellfire", "amount": 2, "time": 0.443 },
-      {
-        "type": "damage",
-        "time": 0.541,
-        "phyCoef": 0.506832,
-        "attrCoef": 0.506832,
-        "phyBonus": 140.4,
-        "attrBonus": 76.4
-      },
-      { "type": "addResource", "value": "Hellfire", "amount": 2, "time": 0.541 },
-      {
-        "type": "damage",
-        "time": 0.641,
-        "phyCoef": 0.506832,
-        "attrCoef": 0.506832,
-        "phyBonus": 140.4,
-        "attrBonus": 76.4
-      },
-      { "type": "addResource", "value": "Hellfire", "amount": 2, "time": 0.641 },
-      {
-        "type": "damage",
-        "time": 1.023,
-        "phyCoef": 0.506832,
-        "attrCoef": 0.506832,
-        "phyBonus": 140.4,
-        "attrBonus": 76.4
-      },
-      {
-        "type": "trigger",
-        "value": "Rodent",
-        "time": 1.023,
-        "requirement": [
-          {
-            "operator": "or",
-            "operand": [
-              { "target": "self", "value": "RodentRampage" },
-              { "target": "self", "value": "EnhancedRodentRampage" }
+        "event": { "action": 0 },
+        "description": { "kind": "skillShortName", "skillId": "Rodent" },
+        "completesCast": true,
+        "route": {
+          "legacySkillId": "InfernalFlamelashLight5Rodent",
+          "fields": {
+            "tags": [
+              "MartialArts",
+              "InfernalTwinblades",
+              "DualBlades",
+              "Light",
+              "InfernalFlamelashLight5",
+              "BladeOfHeavensWrath",
+              "Empowered"
             ]
           },
-          { "target": "self", "value": "Flamelash", "resolveAt": "skillStart" },
-          { "target": "self", "value": "EchoesOfOblivionT6" },
-          { "target": "distance", "comparison": "<", "amount": 12 }
-        ]
-      },
-      {
-        "type": "trigger",
-        "value": "Rodent",
-        "time": 1.023,
-        "requirement": [
-          {
-            "operator": "or",
-            "operand": [
-              { "target": "self", "value": "RodentRampage" },
-              { "target": "self", "value": "EnhancedRodentRampage" }
-            ]
-          },
-          { "target": "self", "value": "Flamelash", "resolveAt": "skillStart" },
-          { "target": "self", "value": "EchoesOfOblivionT6" },
-          { "target": "distance", "comparison": "<", "amount": 12 }
-        ]
-      },
-      { "type": "addResource", "value": "Hellfire", "amount": 2, "time": 1.023 },
-      { "type": "consume", "target": "self", "value": "InfernalFlamelashCombo", "stack": "all", "time": 0 }
-    ],
-    "martialArt": "infernalTwinblades",
-    "weapon": "DualBlades",
-    "tags": [
-      "DirectDamage",
-      "MartialArts",
-      "InfernalTwinblades",
-      "DualBlades",
-      "Light",
-      "InfernalFlamelashLight5",
-      "BladeOfHeavensWrath",
-      "Empowered"
+          "unset": ["interruptPriority"],
+          "actions": [
+            {
+              "type": "trigger",
+              "value": "Rodent",
+              "time": 0,
+              "requirement": [
+                {
+                  "operator": "or",
+                  "operand": [
+                    { "target": "self", "value": "RodentRampage" },
+                    { "target": "self", "value": "EnhancedRodentRampage" }
+                  ]
+                },
+                { "target": "distance", "comparison": "<", "amount": 12 }
+              ]
+            },
+            12
+          ]
+        }
+      }
     ]
-  },
-  "InfernalLight2Rodent": {
-    "ignorePing": true,
-    "name": "Light Attack 2 [Rodent]",
-    "shortName": "A2 [Rodent]",
-    "skillBreakdownCategory": "Light Attack",
-    "castTime": 0,
-    "action": [
-      {
-        "type": "trigger",
-        "value": "Rodent",
-        "time": 0,
-        "requirement": [
-          {
-            "operator": "or",
-            "operand": [
-              { "target": "self", "value": "RodentRampage" },
-              { "target": "self", "value": "EnhancedRodentRampage" }
-            ]
-          },
-          { "target": "distance", "comparison": "<", "amount": 12 }
-        ]
-      },
-      { "type": "consume", "target": "self", "value": "InfernalLightCombo", "stack": "all", "time": 0 },
-      { "type": "apply", "target": "self", "value": "InfernalLightCombo", "stack": 3, "duration": 0.797, "time": 0 }
-    ],
-    "martialArt": "infernalTwinblades",
-    "weapon": "DualBlades",
-    "tags": ["MartialArts", "InfernalTwinblades", "DualBlades", "Light", "InfernalLight2"]
-  },
-  "InfernalFlamelashLight1Rodent": {
-    "ignorePing": true,
-    "name": "Blade of Heaven's Wrath 1 [Rodent]",
-    "shortName": "FA1 [Rodent]",
-    "skillBreakdownCategory": "Blade of Heaven's Wrath",
-    "castTime": 0,
-    "action": [
-      {
-        "type": "trigger",
-        "value": "Rodent",
-        "time": 0,
-        "requirement": [
-          {
-            "operator": "or",
-            "operand": [
-              { "target": "self", "value": "RodentRampage" },
-              { "target": "self", "value": "EnhancedRodentRampage" }
-            ]
-          },
-          { "target": "distance", "comparison": "<", "amount": 12 }
-        ]
-      },
-      { "type": "consume", "target": "self", "value": "InfernalFlamelashCombo", "stack": "all", "time": 0 },
-      { "type": "apply", "target": "self", "value": "InfernalFlamelashCombo", "stack": 2, "duration": 0.571, "time": 0 }
-    ],
-    "martialArt": "infernalTwinblades",
-    "weapon": "DualBlades",
-    "tags": [
-      "MartialArts",
-      "InfernalTwinblades",
-      "DualBlades",
-      "Light",
-      "InfernalFlamelashLight1",
-      "BladeOfHeavensWrath",
-      "Empowered"
-    ]
-  },
-  "InfernalFlamelashLight5Rodent": {
-    "ignorePing": true,
-    "name": "Blade of Heaven's Wrath 5 [Rodent]",
-    "shortName": "FA5 [Rodent]",
-    "skillBreakdownCategory": "Blade of Heaven's Wrath",
-    "castTime": 0,
-    "action": [
-      {
-        "type": "trigger",
-        "value": "Rodent",
-        "time": 0,
-        "requirement": [
-          {
-            "operator": "or",
-            "operand": [
-              { "target": "self", "value": "RodentRampage" },
-              { "target": "self", "value": "EnhancedRodentRampage" }
-            ]
-          },
-          { "target": "distance", "comparison": "<", "amount": 12 }
-        ]
-      },
-      { "type": "consume", "target": "self", "value": "InfernalFlamelashCombo", "stack": "all", "time": 0 }
-    ],
-    "martialArt": "infernalTwinblades",
-    "weapon": "DualBlades",
-    "tags": [
-      "MartialArts",
-      "InfernalTwinblades",
-      "DualBlades",
-      "Light",
-      "InfernalFlamelashLight5",
-      "BladeOfHeavensWrath",
-      "Empowered"
-    ]
-  },
-  "InfernalFlamelashLight3Rodent": {
-    "ignorePing": true,
-    "name": "Blade of Heaven's Wrath 3 [Rodent]",
-    "shortName": "FA3 [Rodent]",
-    "skillBreakdownCategory": "Blade of Heaven's Wrath",
-    "castTime": 0,
-    "action": [
-      {
-        "type": "trigger",
-        "value": "Rodent",
-        "time": 0,
-        "requirement": [
-          {
-            "operator": "or",
-            "operand": [
-              { "target": "self", "value": "RodentRampage" },
-              { "target": "self", "value": "EnhancedRodentRampage" }
-            ]
-          },
-          { "target": "distance", "comparison": "<", "amount": 12 }
-        ]
-      },
-      { "type": "consume", "target": "self", "value": "InfernalFlamelashCombo", "stack": "all", "time": 0 },
-      { "type": "apply", "target": "self", "value": "InfernalFlamelashCombo", "stack": 4, "duration": 1, "time": 0 }
-    ],
-    "martialArt": "infernalTwinblades",
-    "weapon": "DualBlades",
-    "tags": [
-      "MartialArts",
-      "InfernalTwinblades",
-      "DualBlades",
-      "Light",
-      "InfernalFlamelashLight3",
-      "BladeOfHeavensWrath",
-      "Empowered"
-    ]
-  },
-  "InfernalFlamelashLight1Combo": {
-    "ignorePing": true,
-    "name": "Blade of Heaven's Wrath 1 [Combo]",
-    "shortName": "FA1 [Combo]",
-    "skillBreakdownCategory": "Blade of Heaven's Wrath",
-    "castTime": 0.186,
-    "action": [
-      { "type": "damage", "time": 0.104, "phyCoef": 0.32359, "attrCoef": 0.32359, "phyBonus": 90, "attrBonus": 49 },
-      { "type": "addResource", "value": "Hellfire", "amount": 5, "time": 0.104 },
-      { "type": "consume", "target": "self", "value": "InfernalFlamelashCombo", "stack": "all", "time": 0 },
-      { "type": "apply", "target": "self", "value": "InfernalFlamelashCombo", "stack": 2, "duration": 0.571, "time": 0 }
-    ],
-    "martialArt": "infernalTwinblades",
-    "weapon": "DualBlades",
-    "tags": [
-      "DirectDamage",
-      "MartialArts",
-      "InfernalTwinblades",
-      "DualBlades",
-      "Light",
-      "InfernalFlamelashLight1",
-      "BladeOfHeavensWrath",
-      "Empowered"
-    ]
-  },
-  "InfernalFlamelashLight2Combo": {
-    "ignorePing": true,
-    "name": "Blade of Heaven's Wrath 2 [Combo]",
-    "shortName": "FA2 [Combo]",
-    "skillBreakdownCategory": "Blade of Heaven's Wrath",
-    "castTime": 0.26,
-    "action": [
-      { "type": "consume", "target": "self", "value": "InfernalFlamelashCombo", "stack": "all", "time": 0 },
-      { "type": "apply", "target": "self", "value": "InfernalFlamelashCombo", "stack": 3, "duration": 0.75, "time": 0 }
-    ],
-    "martialArt": "infernalTwinblades",
-    "weapon": "DualBlades",
-    "tags": [
-      "DirectDamage",
-      "MartialArts",
-      "InfernalTwinblades",
-      "DualBlades",
-      "Light",
-      "InfernalFlamelashLight2",
-      "BladeOfHeavensWrath",
-      "Empowered"
-    ]
-  },
-  "InfernalFlamelashLight3Combo": {
-    "ignorePing": true,
-    "name": "Blade of Heaven's Wrath 3 [Combo]",
-    "shortName": "FA3 [Combo]",
-    "skillBreakdownCategory": "Blade of Heaven's Wrath",
-    "castTime": 0.217,
-    "action": [
-      { "type": "consume", "target": "self", "value": "InfernalFlamelashCombo", "stack": "all", "time": 0 },
-      { "type": "apply", "target": "self", "value": "InfernalFlamelashCombo", "stack": 4, "duration": 1, "time": 0 }
-    ],
-    "martialArt": "infernalTwinblades",
-    "weapon": "DualBlades",
-    "tags": [
-      "DirectDamage",
-      "MartialArts",
-      "InfernalTwinblades",
-      "DualBlades",
-      "Light",
-      "InfernalFlamelashLight3",
-      "BladeOfHeavensWrath",
-      "Empowered"
-    ]
-  },
-  "InfernalFlamelashLight4Combo": {
-    "ignorePing": true,
-    "name": "Blade of Heaven's Wrath 4 [Combo]",
-    "shortName": "FA4 [Combo]",
-    "skillBreakdownCategory": "Blade of Heaven's Wrath",
-    "castTime": 0.26,
-    "action": [
-      { "type": "consume", "target": "self", "value": "InfernalFlamelashCombo", "stack": "all", "time": 0 },
-      { "type": "apply", "target": "self", "value": "InfernalFlamelashCombo", "stack": 5, "duration": 1.1, "time": 0 }
-    ],
-    "martialArt": "infernalTwinblades",
-    "weapon": "DualBlades",
-    "tags": [
-      "DirectDamage",
-      "MartialArts",
-      "InfernalTwinblades",
-      "DualBlades",
-      "Light",
-      "InfernalFlamelashLight4",
-      "BladeOfHeavensWrath",
-      "Empowered"
-    ]
-  },
-  "InfernalLight1Combo": {
-    "ignorePing": true,
-    "name": "Light Attack 1 [Combo]",
-    "shortName": "A1 [Combo]",
-    "skillBreakdownCategory": "Light Attack",
-    "castTime": 0.23,
-    "action": [
-      { "type": "consume", "target": "self", "value": "InfernalLightCombo", "stack": "all", "time": 0 },
-      { "type": "apply", "target": "self", "value": "InfernalLightCombo", "stack": 2, "duration": 0.794, "time": 0 }
-    ],
-    "martialArt": "infernalTwinblades",
-    "weapon": "DualBlades",
-    "tags": ["DirectDamage", "MartialArts", "InfernalTwinblades", "DualBlades", "Light", "InfernalLight1"]
-  },
-  "InfernalLight2Combo": {
-    "ignorePing": true,
-    "name": "Light Attack 2 [Combo]",
-    "shortName": "A2 [Combo]",
-    "skillBreakdownCategory": "Light Attack",
-    "castTime": 0.23,
-    "action": [
-      { "type": "consume", "target": "self", "value": "InfernalLightCombo", "stack": "all", "time": 0 },
-      { "type": "apply", "target": "self", "value": "InfernalLightCombo", "stack": 3, "duration": 0.797, "time": 0 }
-    ],
-    "martialArt": "infernalTwinblades",
-    "weapon": "DualBlades",
-    "tags": ["DirectDamage", "MartialArts", "InfernalTwinblades", "DualBlades", "Light", "InfernalLight2"]
-  },
-  "InfernalLight3Combo": {
-    "ignorePing": true,
-    "name": "Light Attack 3 [Combo]",
-    "shortName": "A3 [Combo]",
-    "skillBreakdownCategory": "Light Attack",
-    "castTime": 0.26,
-    "action": [
-      { "type": "damage", "time": 0.248, "phyCoef": 0.2886, "attrCoef": 0.2886, "phyBonus": 80.5, "attrBonus": 43.5 },
-      { "type": "addResource", "value": "Hellfire", "amount": 5, "time": 0.248 },
-      { "type": "consume", "target": "self", "value": "InfernalLightCombo", "stack": "all", "time": 0 },
-      { "type": "apply", "target": "self", "value": "InfernalLightCombo", "stack": 4, "duration": 1.059, "time": 0 }
-    ],
-    "martialArt": "infernalTwinblades",
-    "weapon": "DualBlades",
-    "tags": ["DirectDamage", "MartialArts", "InfernalTwinblades", "DualBlades", "Light", "InfernalLight3"]
-  },
-  "InfernalLight1Cancel": {
-    "ignorePing": true,
-    "name": "Light Attack 1 [Cancel]",
-    "shortName": "A1 [Cancel]",
-    "skillBreakdownCategory": "Light Attack",
-    "castTime": 0.339,
-    "action": [
-      { "type": "damage", "time": 0.339, "phyCoef": 0.42049, "attrCoef": 0.42049, "phyBonus": 117, "attrBonus": 64 },
-      { "type": "addResource", "value": "Hellfire", "amount": 10, "time": 0.339 },
-      { "type": "consume", "target": "self", "value": "InfernalLightCombo", "stack": "all", "time": 0 },
-      { "type": "apply", "target": "self", "value": "InfernalLightCombo", "stack": 2, "duration": 0.794, "time": 0 }
-    ],
-    "martialArt": "infernalTwinblades",
-    "weapon": "DualBlades",
-    "tags": ["DirectDamage", "MartialArts", "InfernalTwinblades", "DualBlades", "Light", "InfernalLight1"]
-  },
-  "InfernalLight2Cancel": {
-    "ignorePing": true,
-    "name": "Light Attack 2 [Cancel]",
-    "shortName": "A2 [Cancel]",
-    "skillBreakdownCategory": "Light Attack",
-    "castTime": 0.343,
-    "action": [
-      { "type": "damage", "time": 0.242, "phyCoef": 0.22542, "attrCoef": 0.22542, "phyBonus": 63, "attrBonus": 34 },
-      { "type": "damage", "time": 0.343, "phyCoef": 0.22542, "attrCoef": 0.22542, "phyBonus": 63, "attrBonus": 34 },
-      { "type": "addResource", "value": "Hellfire", "amount": 5, "time": 0.242 },
-      { "type": "addResource", "value": "Hellfire", "amount": 5, "time": 0.343 },
-      { "type": "consume", "target": "self", "value": "InfernalLightCombo", "stack": "all", "time": 0 },
-      { "type": "apply", "target": "self", "value": "InfernalLightCombo", "stack": 3, "duration": 0.797, "time": 0 }
-    ],
-    "martialArt": "infernalTwinblades",
-    "weapon": "DualBlades",
-    "tags": ["DirectDamage", "MartialArts", "InfernalTwinblades", "DualBlades", "Light", "InfernalLight2"]
   }
 }

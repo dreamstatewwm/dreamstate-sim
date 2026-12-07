@@ -1,6 +1,19 @@
 # Localization catalog coverage
 
-Latest terminology source: `2026-11-26_02-33-02-122_+0000-xgBtPW`. Catalog messages: 2,263.
+Latest terminology source: `2026-11-26_02-33-02-122_+0000-xgBtPW`. Catalog messages: 2,240.
+
+The rotation picker restores historical variant labels for shortcuts with distinct
+casts or outcomes, reusing their localized names and short names.
+Crisscross - Second Track Slash uses its existing localized name in the picker.
+Daunting Strike and Shadow Step retain their localized base names and restore
+their historical localized cancel shortcuts.
+
+The rotation modifiers add seven labels with independent AI review in all
+eleven published non-English locales. Timing variants inherit their skill's
+localized name and short name. The Drink timing reuses the existing localized
+component label. Force Miss adds one label with independent AI review in all
+eleven published non-English locales. Legion Summon's timing label uses the
+existing summon terminology and received independent AI review.
 
 The Original appearance option adds one independently AI-reviewed label in each
 of the eleven published non-English locales.
@@ -97,3 +110,12 @@ The two Umbra Max Mystic preset labels add 22 translated cells using existing
 Mystic Skill and gear relay terminology. Traditional Chinese, Korean, and
 Japanese received independent AI review. All eleven published non-English
 locales cover 2,182 messages. No browser or human language review was performed.
+
+Rotation interrupt timing adds three simulator messages in all eleven
+published non-English locales. Each language received independent AI review
+of the timing options and the invalid-rotation message.
+
+Realmplay's name comes from the November 26 Global localization snapshot,
+base reference `2067484244785855126`, in all eleven published non-English
+locales. German, Latin American Spanish, Brazilian Portuguese, and Russian
+use Realmplay in the source.

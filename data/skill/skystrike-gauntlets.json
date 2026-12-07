@@ -73,6 +73,7 @@
     "ignorePing": true
   },
   "NightwickTipsylay": {
+    "interruptPriority": { "sourceSkillId": 20902108, "priority": 2 },
     "name": "Nightwick - Tipsylay",
     "attackResponse": { "duration": 0.3, "onSuccess": "PerfectDodgeSuccess" },
     "shortName": "Gauntlet Special",
@@ -103,6 +104,7 @@
     "weapon": "Gauntlet"
   },
   "NightwickPrimepick": {
+    "interruptPriority": { "sourceSkillId": 20902110, "priority": 2 },
     "name": "Nightwick - Primepick",
     "shortName": "Gauntlet Defense Break",
     "castTime": 0.593,
@@ -178,6 +180,7 @@
     "ignorePing": true
   },
   "PeakfallSelect": {
+    "interruptPriority": { "sourceSkillId": 20902101, "priority": 2 },
     "name": "Peakfall",
     "shortName": "Gauntlet Q1",
     "silent": true,
@@ -252,6 +255,7 @@
     "ignorePing": true
   },
   "CastlinkSelect": {
+    "interruptPriority": { "sourceSkillId": 20902102, "priority": 2 },
     "name": "Castlink",
     "shortName": "Gauntlet Q2",
     "silent": true,
@@ -264,6 +268,7 @@
     ]
   },
   "Whaledraft": {
+    "interruptPriority": { "sourceSkillId": 20902006, "priority": 1 },
     "name": "Whaledraft",
     "shortName": "Gauntlet Heavy Drink",
     "attackResponse": { "duration": 0.2, "onSuccess": "PerfectDodgeSuccess" },
@@ -325,6 +330,7 @@
     ]
   },
   "FalconsPursuit": {
+    "inheritHitModifier": true,
     "name": "Falcon's Pursuit",
     "castTime": 0,
     "martialArt": "skystrikeGauntlets",
@@ -346,6 +352,7 @@
     ]
   },
   "Dragonquench1": {
+    "interruptPriority": { "sourceSkillId": 20902206, "priority": 2 },
     "ignorePing": true,
     "name": "Dragonquench - Inebriate",
     "shortName": "Gauntlet Deepdaze Heavy 1",
@@ -392,6 +399,7 @@
     "skillBreakdownCategory": "Dragonquench - Inebriate"
   },
   "Dragonquench2": {
+    "interruptPriority": { "sourceSkillId": 20902206, "priority": 2 },
     "ignorePing": true,
     "name": "Dragonquench - Inebriate",
     "shortName": "Gauntlet Deepdaze Heavy 2",
@@ -438,6 +446,7 @@
     "skillBreakdownCategory": "Dragonquench - Inebriate"
   },
   "Dragonquench3": {
+    "interruptPriority": { "sourceSkillId": 20902206, "priority": 2 },
     "ignorePing": true,
     "name": "Dragonquench - Inebriate",
     "shortName": "Gauntlet Deepdaze Heavy 3",
@@ -484,6 +493,7 @@
     "skillBreakdownCategory": "Dragonquench - Inebriate"
   },
   "Dragonquench4": {
+    "interruptPriority": { "sourceSkillId": 20902206, "priority": 2 },
     "ignorePing": true,
     "name": "Dragonquench - Inebriate",
     "shortName": "Gauntlet Deepdaze Heavy 4",
@@ -515,7 +525,43 @@
         "phyBonus": 202,
         "attrCoef": 0.728544,
         "attrBonus": 110,
-        "damageScale": 1.4
+        "damageScale": 1.4,
+        "interrupt": {
+          "atEnd": [3, 4],
+          "route": {
+            "legacySkillId": "Dragonquench4Cancel",
+            "actions": [
+              0,
+              1,
+              2,
+              {
+                "type": "apply",
+                "target": "self",
+                "value": "DragonquenchSpeed",
+                "stack": 1,
+                "time": 0.4819980549999999,
+                "requirement": [
+                  {
+                    "operator": "not",
+                    "operand": [
+                      { "target": "self", "value": "DragonquenchSpeed", "stack": 2, "resolveAt": "skillStart" }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "consume",
+                "target": "self",
+                "value": "DragonquenchSpeed",
+                "stack": "all",
+                "time": 0.4819980549999999,
+                "requirement": [
+                  { "target": "self", "value": "DragonquenchSpeed", "stack": 2, "resolveAt": "skillStart" }
+                ]
+              }
+            ]
+          }
+        }
       },
       {
         "type": "apply",
@@ -536,91 +582,6 @@
         "value": "DragonquenchSpeed",
         "stack": "all",
         "time": 1.12,
-        "requirement": [{ "target": "self", "value": "DragonquenchSpeed", "stack": 2, "resolveAt": "skillStart" }]
-      }
-    ],
-    "tags": [
-      "DirectDamage",
-      "MartialArts",
-      "Gauntlet",
-      "SkystrikeGauntlets",
-      "Dragonquench4",
-      "Heavy",
-      "Deepdaze",
-      "InebriateEnhanced",
-      "DragonquenchInebriate",
-      "BamboocutDraught"
-    ],
-    "martialArt": "skystrikeGauntlets",
-    "weapon": "Gauntlet",
-    "modifier": [
-      {
-        "requirement": [{ "target": "self", "value": "DragonquenchSpeed", "stack": 2 }],
-        "effect": { "castTimeMultiplier": 0.7692307692307692 }
-      },
-      {
-        "requirement": [
-          { "target": "self", "value": "DragonquenchSpeed" },
-          { "operator": "not", "operand": [{ "target": "self", "value": "DragonquenchSpeed", "stack": 2 }] }
-        ],
-        "effect": { "castTimeMultiplier": 0.8695652173913044 }
-      }
-    ],
-    "skillBreakdownCategory": "Dragonquench - Inebriate"
-  },
-  "Dragonquench4Cancel": {
-    "ignorePing": true,
-    "name": "Dragonquench - Inebriate [Cancel]",
-    "shortName": "Gauntlet Deepdaze Heavy 4 [Cancel]",
-    "castTime": 0.4819980549999999,
-    "cooldown": 0,
-    "action": [
-      {
-        "type": "damage",
-        "time": 0.248999982,
-        "phyCoef": 0.546408,
-        "phyBonus": 151.5,
-        "attrCoef": 0.546408,
-        "attrBonus": 82.5,
-        "damageScale": 1.4
-      },
-      {
-        "type": "damage",
-        "time": 0.364998788,
-        "phyCoef": 0.546408,
-        "phyBonus": 151.5,
-        "attrCoef": 0.546408,
-        "attrBonus": 82.5,
-        "damageScale": 1.4
-      },
-      {
-        "type": "damage",
-        "time": 0.4819980549999999,
-        "phyCoef": 0.728544,
-        "phyBonus": 202,
-        "attrCoef": 0.728544,
-        "attrBonus": 110,
-        "damageScale": 1.4
-      },
-      {
-        "type": "apply",
-        "target": "self",
-        "value": "DragonquenchSpeed",
-        "stack": 1,
-        "time": 0.4819980549999999,
-        "requirement": [
-          {
-            "operator": "not",
-            "operand": [{ "target": "self", "value": "DragonquenchSpeed", "stack": 2, "resolveAt": "skillStart" }]
-          }
-        ]
-      },
-      {
-        "type": "consume",
-        "target": "self",
-        "value": "DragonquenchSpeed",
-        "stack": "all",
-        "time": 0.4819980549999999,
         "requirement": [{ "target": "self", "value": "DragonquenchSpeed", "stack": 2, "resolveAt": "skillStart" }]
       }
     ],
