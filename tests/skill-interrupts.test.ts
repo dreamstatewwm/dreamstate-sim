@@ -12,7 +12,7 @@ import {
   type TimelineBuildInput,
 } from "@/calculations/rotationTimeline"
 import { exportRotationEntries, mergeImportedRotationEntries } from "@/rotationTransfer"
-import { migrateSkillTiming, rotationInterrupts, skillInterruptPoints } from "@/skillInterrupts"
+import { canFollowInterrupt, migrateSkillTiming, rotationInterrupts, skillInterruptPoints } from "@/skillInterrupts"
 
 const skills: Record<string, SkillRecord> = {
   Cast: {
@@ -57,6 +57,47 @@ const timeline = (
   })
 
 describe("skill interrupts", () => {
+  it("rejects the saved Dragon Head hit cancel and offers the full cast", () => {
+    const result = rotationInterrupts(
+      [
+        { type: "skill", skill: "DragonHeadTide", interruptAt: 4.7375 },
+        { type: "skill", skill: "Deflect" },
+      ],
+      allSkillDefinitions,
+      "namelessSword",
+    )
+    expect([...result.invalidSteps]).toEqual([0])
+    expect(expandedSkillInterruptOptions("DragonHeadTide", allSkillDefinitions)).toEqual([])
+    const [fullCast] = timeline(
+      { name: "Dragon Head – Tide", ping: 0, steps: [{ type: "skill", skill: "DragonHeadTide" }] },
+      allSkillDefinitions,
+    )
+    expect(fullCast.effectiveCastTime).toBeCloseTo(5.8, 9)
+  })
+
+  it("checks the outgoing cast's time window while honoring an authored follow-up", () => {
+    const deflect = allSkillDefinitions.Deflect
+    const allowsDeflect = (source: SkillRecord, time: number, family: "DualBlades" | "HengBlade" = "DualBlades") =>
+      canFollowInterrupt({ source, point: { time }, weapon: { family }, waited: 0 }, "Deflect", deflect)
+    const heroesBlood = allSkillDefinitions.HeroesBloodInebriate
+    expect(allowsDeflect(heroesBlood, 0.7)).toBe(true)
+    expect(allowsDeflect(heroesBlood, 0.7727272727272726)).toBe(false)
+    expect(allowsDeflect(heroesBlood, 2.909090909090909)).toBe(true)
+    expect(allowsDeflect(allSkillDefinitions.SnowpartingSpecial, 0.8473957101428573, "HengBlade")).toBe(false)
+    expect(allowsDeflect(allSkillDefinitions.Realmplay, 0.160908678)).toBe(false)
+
+    const reveldrift = allSkillDefinitions.Reveldrift
+    const followUp = skillInterruptPoints(reveldrift).find(point => point.allow?.includes("Realmplay"))!
+    expect(allowsDeflect(reveldrift, 0.40194170999999995)).toBe(true)
+    expect(allowsDeflect(reveldrift, followUp.time)).toBe(false)
+    expect(
+      canFollowInterrupt(
+        { source: reveldrift, point: followUp, waited: 0, weapon: { martialArt: "rivenTwinblades" } },
+        "Realmplay",
+        allSkillDefinitions.Realmplay,
+      ),
+    ).toBe(true)
+  })
   it("reports start-locked hit timing with speed and input ping, including hits later than the selected cutoff", () => {
     const [row] = timeline(
       { name: "Selector timing", ping: 40, steps: [{ type: "skill", skill: "Cast", interruptAt: 0.25 }] },
@@ -474,6 +515,29 @@ describe("skill interrupts", () => {
     expect(alias?.first).toEqual({ type: "skill", skill, interruptAt: gate.key })
   })
 
+  it("accepts ordinary follow-ups at Soaring Spin's one-hit recovery gate", () => {
+    const cast = { type: "skill", skill: "SoaringSpin2", interruptAt: "SoaringSpin1" } as const
+    const followUps = ["DragonsBreathSmolder", "EmeraldBarrier"]
+    for (const skill of followUps) {
+      const steps: RotationRecord["steps"] = [cast, { type: "skill", skill }]
+      expect(rotationInterrupts(steps, allSkillDefinitions, "vernalUmbrella").invalidSteps.size).toBe(0)
+    }
+    const steps: RotationRecord["steps"] = [cast, { type: "skill", skill: "EmeraldBarrier" }]
+    const [soaring, fan] = timeline(
+      { name: "Soaring Spin recovery", ping: 0, infiniteVitality: true, steps },
+      allSkillDefinitions,
+    )
+    expect(soaring.actions.filter(action => action.type === "damage")).toHaveLength(1)
+    expect(fan.startTime - soaring.startTime).toBeCloseTo(1.181818182, 9)
+    expect(
+      rotationInterrupts(
+        [{ ...cast, interruptAt: 0.7946970054545454 }, steps[1]],
+        allSkillDefinitions,
+        "vernalUmbrella",
+      ).invalidSteps,
+    ).toEqual(new Set([0]))
+  })
+
   it("can interrupt Soaring Spin as soon as its dodge window opens", () => {
     const skill = "SoaringSpin2"
     const [dodge] = expandedSkillInterruptOptions(skill, allSkillDefinitions)
@@ -506,7 +570,7 @@ describe("skill interrupts", () => {
     expect(validate([reveldrift, realmplay])).toEqual(new Set([1]))
     expect(validate([{ ...reveldrift, interruptAt: "ReveldriftCancel" }, realmplay])).toEqual(new Set([0, 1]))
     expect(validate([chain[0], { type: "skill", skill: "HeroesBloodInebriate" }])).toEqual(new Set([0]))
-    expect(validate([chain[0], { type: "skill", skill: "Deflect" }]).size).toBe(0)
+    expect(validate([chain[0], { type: "skill", skill: "Deflect" }])).toEqual(new Set([0]))
     expect(migrateSkillTiming({ ...reveldrift, skill: "ReveldriftCancel" }, allSkillDefinitions)).toEqual({
       ...reveldrift,
       interruptAt: "ReveldriftCancel",

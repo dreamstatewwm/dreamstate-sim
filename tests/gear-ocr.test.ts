@@ -1,9 +1,9 @@
 import { existsSync } from "node:fs"
 
-import { createWorker, OEM, PSM } from "tesseract.js"
-import { assert, describe, it } from "vitest"
+import { createWorker, OEM, PSM, type Worker } from "tesseract.js"
+import { assert, describe, it, vi } from "vitest"
 
-import { gearRarityFromTitleColor, inferGearLevelAndRarity, parseGearOcrTsv } from "@/gearOcr"
+import { gearRarityFromTitleColor, inferGearLevelAndRarity, parseGearOcrTsv, recoverGearCardValues } from "@/gearOcr"
 import type { GearOcrResult } from "@/gearOcr"
 
 // Ported from script/probe/check-gear-ocr.mjs. Screenshot recognition needs
@@ -26,6 +26,60 @@ const attunementOf = (result: GearOcrResult) => {
 }
 
 describe("gear-ocr", () => {
+  it("recovers an attunement decimal confirmed by the block pass on the same row", async () => {
+    const lines = [
+      [322, "Max HP", "3194"],
+      [358, "[Turn]Min Physical Attack", "87.6"],
+      [394, "Agility", "56.9"],
+      [430, "Max Physical Attack", "89.8"],
+      [466, "Max Silkbind Attack", "50.7"],
+      [502, "Panacea Fan - Healing Skill", "59%"],
+      [532, "Boost", ""],
+    ] as const
+    const tsv = lines
+      .flatMap(([top, label, value], index) =>
+        [label, value].map((text, word) =>
+          [5, 1, 1, 1, index + 1, word + 1, word === 0 ? 49 : 360, top, 49, 16, text === "59%" ? 30 : 95, text].join(
+            "\t",
+          ),
+        ),
+      )
+      .join("\n")
+    const worker = { setParameters: vi.fn<Worker["setParameters"]>(), recognize: vi.fn<Worker["recognize"]>() }
+    const recovered = await recoverGearCardValues(worker, "unused.png", tsv, 424, 554, tsv.replace("59%", "[5.9%"))
+    const result = parseGearOcrTsv(recovered, "Fathomless Armor\nTier 100", 424, 554)
+    assert.deepEqual(result.baseAffix, { key: "maxHp", value: 3194 })
+    assert.equal(result.additionalAffixes.length, 4)
+    assert.equal(attunementOf(result).key, "panaceaHealingSkillBoost")
+    assert.closeTo(attunementOf(result).value, 0.059, 1e-9)
+    assert.equal(worker.recognize.mock.calls.length, 0)
+  })
+
+  it.each(["Area", "Single-Target"])("imports legacy %s Mystic labels as All Mystic", label => {
+    const lines = [
+      [325, "Critical Rate", "8.5%"],
+      [361, "Max HP", "2782"],
+      [397, "[Turn]Critical Rate", "8.5%"],
+      [433, "Max Physical Attack", "73.1"],
+      [469, `${label} Mystic Skill DMG Boost`, "9.2%"],
+      [505, "Panacea Fan Martial Art Skill", "5.6%"],
+      [535, "Healing Boost", ""],
+    ] as const
+    const tsv = lines
+      .flatMap(([top, name, value], index) =>
+        [name, value].map((text, word) =>
+          [5, 1, 1, 1, index + 1, word + 1, word === 0 ? 49 : 360, top, 49, 16, 95, text].join("\t"),
+        ),
+      )
+      .join("\n")
+    const result = parseGearOcrTsv(tsv, "Nightfarer Armor\nRelaying - Tier 96", 424, 558)
+    assert.isTrue(result.relayed)
+    assert.equal(result.additionalAffixes.length, 4)
+    assert.deepEqual(result.additionalAffixes.at(-1), { key: "allMysticDmgBoost", value: 0.092 })
+    assert.equal(result.turnedAffixIndex, 1)
+    assert.equal(attunementOf(result).key, "panaceaMartialHealingBoost")
+  })
+
   it("uses datamined item names ahead of the editor slot", () => {
     const tsv = "5\t1\t1\t1\t1\t1\t28\t20\t200\t40\t95\tMirage Ward"
     const result = parseGearOcrTsv(tsv, "Mirage Ward\nTier 96", 564, 811, "helmet")
@@ -161,6 +215,43 @@ describe("gear-ocr", () => {
     assert.equal(result.turnedAffixIndex, 1, "The [Turn] prefix must identify the additional affix already retuned.")
     assert.equal(result.definitionId, "pendant", "The item name overrides an incorrect editor slot.")
     assert.deepEqual(result.attunement, { key: "physicalResistance", value: 7.2 })
+  })
+
+  it("reads an attached initial roll and wrapped attunement in the progression view", () => {
+    const lines = [
+      [213, 120, "Power+55.9"],
+      [313, 120, "Min Silkbind Attack"],
+      [313, 293, "+51.4"],
+      [415, 120, "Max Physical Attack"],
+      [415, 304, "+90.6"],
+      [515, 120, "Physical Defense"],
+      [515, 290, "+45.4"],
+      [616, 120, "[Turn]Agility"],
+      [616, 247, "+57.4"],
+      [728, 122, "Panacea", 15],
+      [704, 203, "Far", 48],
+      [727, 243, "Martial", 21],
+      [704, 315, "Art", 48],
+      [704, 347, "Skill", 48],
+      [754, 120, "Healing Boost"],
+      [754, 251, "+6.4%"],
+    ] as const
+    const tsv = lines
+      .map(([top, left, value, height = 18], index) =>
+        [5, 1, 1, 1, index + 1, 1, left, top, 50, height, 95, value].join("\t"),
+      )
+      .join("\n")
+    const result = parseGearOcrTsv(tsv, "Fathomless Bracers\nTier 100", 535, 788)
+    assert.equal(result.level, 100)
+    assert.deepEqual(result.baseAffix, { key: "power", value: 55.9 })
+    assert.deepEqual(result.additionalAffixes, [
+      { key: "minSilkbind", value: 51.4 },
+      { key: "maxPhys", value: 90.6 },
+      { key: "physicalDefense", value: 45.4 },
+      { key: "agility", value: 57.4 },
+    ])
+    assert.equal(result.turnedAffixIndex, 3)
+    assert.deepEqual(result.attunement, { key: "panaceaMartialHealingBoost", value: 0.064 })
   })
 
   it("imports the variable affixes on a card with a text-only attunement", () => {
