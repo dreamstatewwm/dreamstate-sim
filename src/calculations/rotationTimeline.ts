@@ -39,6 +39,7 @@ import {
   type MaxStackAction,
 } from "./outcomeTriggeredBuffs"
 import { regenerateResource, resourceRegenerationDelay, type ResourceRegenerationBonus } from "./resourceRegeneration"
+import { createRotationCombos, hasComboRule } from "./rotationCombos"
 import { requirementIsUnconditional } from "./statEffects"
 import {
   trackedEffectMetadata,
@@ -372,6 +373,9 @@ export type TimelineRow = {
   defaultInterruptTime?: number
   /** Seconds from input to each timing choice resolved for this cast. */
   interruptTimes?: Map<number | string, number>
+  /** Follow-up restrictions at this row's resolved input time. */
+  unavailableComboSkills?: string[]
+  invalidCombo?: boolean
   skill?: SkillRecord
   actions: EditableObject[]
   buffs: EffectState
@@ -684,7 +688,7 @@ function boostDamageCollection(
 }
 
 export type TimelineBuildInput = {
-  /** Collect selector labels alongside the live schedule for the rotation editor. */
+  /** Collect interrupt timings and combo eligibility for the rotation editor. */
   collectInterruptTimes?: boolean
   /** Maximum processed combat events; 0 disables the limit. */
   eventLimit?: number
@@ -1444,6 +1448,7 @@ export function buildRotationTimeline(
     sortOrder: number[]
     kind:
       | "start"
+      | "battleStart"
       | "castEnd"
       | "attackResponse"
       | "subActionStart"
@@ -3376,6 +3381,20 @@ export function buildRotationTimeline(
   const editorInterruptPoints = input.collectInterruptTimes
     ? new Map<string, readonly SkillInterruptPoint[]>()
     : undefined
+  const combos = input.collectInterruptTimes ? createRotationCombos(input.skills) : undefined
+  const comboId = (row: TimelineRow) => {
+    const resolved = row.step.skill
+    if (!resolved || hasComboRule(resolved)) return resolved
+    const authored = input.rotation.steps[row.rotationIndex ?? -1]
+    return authored?.type === "skill" ? migrateSkillTiming(authored, input.skills).skill : resolved
+  }
+  const comboRequirements = (time: number) => {
+    const activeBuffs = prune(buffs, time)
+    const activeDebuffs = prune(debuffs, time)
+    const state = { ...requirementState(), currentTime: time }
+    return (requirement: unknown) =>
+      requirementsPass(requirement, activeBuffs, activeDebuffs, [], innerWayConditions, weapons, resources, state)
+  }
   const recordInterruptTimes = (
     row: TimelineRow,
     activeSkill: SkillRecord | undefined,
@@ -3717,10 +3736,12 @@ export function buildRotationTimeline(
     targetAttackPatterns.length > 0 && !rows.length && timed[0]
       ? createRow(timed[0].index, timed[0].step, timed[0].time)
       : undefined
-  const startBattle = (time: number) => {
+  const startBattle = (time: number, row = rows[0] ?? initialTimedRow) => {
     battleStarted = true
     battleStartTime = time
     outcomeMachine?.startBattle(time)
+    if (row && effectTriggersByEvent.has("battleStart"))
+      events.push({ kind: "battleStart", time, sortOrder: [-3], row })
     if (rotation.eventTimeReference === "battleStart")
       for (const entry of timed)
         entry.time = time + (typeof entry.step.startTime === "number" ? entry.step.startTime : 0)
@@ -3851,7 +3872,7 @@ export function buildRotationTimeline(
       opensBattleStart(anchorEvent) &&
       (anchorEvent?.time ?? Infinity) <= (nextTimedEvent()?.time ?? Infinity)
     ) {
-      startBattle(anchorEvent!.time)
+      startBattle(anchorEvent!.time, anchorEvent!.row)
       continue
     }
     if (pendingCharge) {
@@ -3935,6 +3956,19 @@ export function buildRotationTimeline(
     if (event.kind === "nextOrdered") {
       nextOrderedEvent = undefined
       timelineEndTime = event.time
+      if (combos && !event.row.skipped && !event.row.invalidCombo) {
+        const id = comboId(event.row)
+        if (id && hasComboRule(id))
+          combos.grant(
+            id,
+            event.time,
+            () => event.time,
+            offset => offset,
+            comboRequirements(event.time),
+            event.row.step.type === "skill" && event.row.step.hitModifier === "miss",
+            true,
+          )
+      }
       if (!startNextOrdered(event.time) && !hasBattleEnd) break
       continue
     }
@@ -4356,6 +4390,27 @@ export function buildRotationTimeline(
       const shift = adjustedCastTime - segment.effectiveCastTime
       segment.effectiveCastTime = adjustedCastTime
       shiftSkillSegments(event.row, (event.subActionIndex ?? -1) + 1, shift)
+      if (
+        combos &&
+        event.row.kind === "rotation" &&
+        selectedId &&
+        hasComboRule(selectedId) &&
+        selectedId !== comboId(event.row) &&
+        !event.row.invalidCombo
+      ) {
+        const passes = comboRequirements(event.time)
+        if (combos.available(selectedId, event.time, passes)) {
+          combos.use(selectedId, event.time, false)
+          combos.grant(
+            selectedId,
+            event.time,
+            () => event.time + segment.effectiveCastTime,
+            adjust,
+            passes,
+            event.row.step.type === "skill" && event.row.step.hitModifier === "miss",
+          )
+        } else event.row.invalidCombo = true
+      }
       if (event.row.queuedFrom) {
         const lastActionTime = Math.max(
           0,
@@ -4413,6 +4468,19 @@ export function buildRotationTimeline(
       event.row.currentMartialArt = requirementState().currentMartialArt
       event.row.currentWeapon = requirementState().currentWeapon
       event.row.unconditionalDamageEffects = { ...unconditionalDamageEffects }
+      const comboSkill = combos && comboId(event.row)
+      const orderedInput = event.row.kind === "rotation" && event.row.step.type === "skill"
+      if (combos && orderedInput) {
+        const passes = comboRequirements(event.time)
+        const unavailable = combos.unavailable(event.time, passes)
+        if (unavailable.length) event.row.unavailableComboSkills = unavailable
+        if (comboSkill) {
+          if (combos.available(comboSkill, event.time, passes)) combos.use(comboSkill, event.time, true)
+          else event.row.invalidCombo = true
+        }
+      }
+      if (combos && event.row.step.type === "event" && event.row.step.event === "MartialArt")
+        combos.use("", event.time, true)
       if (multiActionSegments.has(event.row.id)) {
         if (event.row.kind === "rotation") scheduleNextOrdered(event.row)
       } else {
@@ -4430,6 +4498,15 @@ export function buildRotationTimeline(
         applyCastTimingModifiers(event.row, baseCastTime)
         if (event.row.kind === "rotation" && isSequentialStep(event.row.step)) scheduleNextOrdered(event.row)
       }
+      if (combos && comboSkill && !event.row.invalidCombo && hasComboRule(comboSkill))
+        combos.grant(
+          comboSkill,
+          event.time,
+          () => event.row.startTime + event.row.effectiveCastTime,
+          castTimingAdjuster(skillModifiers),
+          comboRequirements(event.time),
+          event.row.step.type === "skill" && event.row.step.hitModifier === "miss",
+        )
       if (event.row.queuedFrom) {
         const lastActionTime = Math.max(
           0,
@@ -4490,6 +4567,8 @@ export function buildRotationTimeline(
     // Lifecycle triggers share the ordinary action executor without adding a stored or displayed action.
     const lifecycleAction = () => {
       switch (event.kind) {
+        case "battleStart":
+          return { type: "battleStart" }
         case "start":
           return { type: "skillStart" }
         case "castEnd":
@@ -5460,6 +5539,11 @@ export function buildRotationTimeline(
     if (action.type === "outcomeMachineWake") {
       machineWake = undefined
       flushMachine()
+      continue
+    }
+    if (event.kind === "battleStart") {
+      runEffectTriggers("battleStart")
+      runEffectTriggers("battleStart", true)
       continue
     }
     if (event.kind === "start" || action.type === "skillStart") {
