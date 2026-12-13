@@ -3,13 +3,14 @@ import splendorRotation from "@gamedata/rotation/bellstrike-splendor/dummy-1-min
 import umbraRotation from "@gamedata/rotation/bellstrike-umbra/dummy-1-min-38-bb.json"
 import strengthRotation from "@gamedata/rotation/stonesplit-strength/mixed-dummy-1-min.json"
 
-import type { PathId } from "@/application/contracts"
+import type { PathId, SetupSelections } from "@/application/contracts"
 import { breakthroughProfile } from "@/application/gameData/setup"
 import type { GearSearchInput } from "@/calculations/gearOptimization"
 import type { RotationRecord } from "@/calculations/rotationTimeline"
 import { buildPresetInventory, defaultBuildPresets, parseGearInventory, type GearSlot } from "@/gear"
 import { defaultGlobalDebuffs } from "@/globalDebuffs"
 
+import { splendorSetup } from "./dps-snapshot-fixtures"
 import { weaponPair } from "./weaponPair"
 
 export const realGearSearchScenarios: Array<{
@@ -17,6 +18,7 @@ export const realGearSearchScenarios: Array<{
   pathId: PathId
   preset: string
   rotation: RotationRecord
+  setupOverrides?: Partial<SetupSelections>
 }> = [
   {
     name: "Strength: full 60-second rotation",
@@ -25,9 +27,10 @@ export const realGearSearchScenarios: Array<{
     rotation: strengthRotation as RotationRecord,
   },
   {
-    name: "Splendor: Moonlit Expanse and 81 Waves",
+    name: "Splendor: Moonlit Expanse and 84 Waves",
     pathId: "bellstrikeSplendor",
     preset: "splendor-fully-relayed",
+    setupOverrides: splendorSetup,
     rotation: splendorRotation as RotationRecord,
   },
   {
@@ -90,7 +93,12 @@ export function realGearSearchInput(
         pathId: scenario.pathId,
         settings,
         enemy: breakthroughProfile(settings),
-        setupSelections: { food: "SimmeringFishSlices", script: "None", divinecraft: "Fire" },
+        setupSelections: {
+          food: "SimmeringFishSlices",
+          script: "None",
+          divinecraft: "Fire",
+          ...scenario.setupOverrides,
+        },
         globalDebuffs: { ...defaultGlobalDebuffs },
         skillOverrides: {},
         previewId: null,

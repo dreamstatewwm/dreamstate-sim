@@ -1,5 +1,111 @@
 # DPS regression snapshots
 
+## Bolt Double Flute (December 12, 2026)
+
+The reviewed `bellstrikeBolt/bolt-dummy-1-min` update covers eight 60-second
+fixtures. Five ordinary Blue VC recoveries end with Deflect. Moving Blue Special
+ahead of Red Q after the third detonation leaves room for a Red VC finish.
+Nine [fixed Qi events](skill-data.md#bolt-combat-implementation) reproduce the
+BT19 Wraithstrike and Fire-Poison calibration. The guard uses Fire without a script.
+
+| Build                  |        BT18 DPS |        BT19 DPS |
+| ---------------------- | --------------: | --------------: |
+| Full Hawkwing          | 93,385 → 93,823 | 97,868 → 98,328 |
+| Full                   | 92,792 → 93,239 | 97,261 → 97,730 |
+| Fully Relayed Hawkwing | 89,829 → 90,247 | 94,724 → 95,166 |
+| Fully Relayed          | 89,235 → 89,661 | 94,122 → 94,574 |
+
+## Deluge Echoes timing review (December 12, 2026)
+
+Echoes now hits at 0.5963992753846155s and applies its buff at 0.600s.
+Previously both occurred at 0.625s. The automatic Fan QQ cast follows the
+same buff clock. These changes move damage and healing events within the
+same 60-second rotations.
+
+The approved refresh covers both builds at BT18 and BT19 for WTS and
+WTS Team. WTS changes by less than 0.001 DPS and 0.012 HPS. WTS Team gains
+38.79–43.35 DPS and loses 2.09–14.08 HPS. For example, Max Affinity BT18
+moves from 47,794.91 to 47,835.96 DPS and 85,703.23 to 85,701.15 HPS on
+WTS Team. Flamelash changes no preset results.
+
+## Global action timing review (December 12, 2026)
+
+The reviewed update covers 88 of 364 fixtures across seven rotations. All
+durations remain unchanged. The [action timing changes](skill-data.md)
+move hits and recovery gates. The priority changes affect early follow-up
+eligibility. All bundled transitions remain eligible.
+
+| Rotation                   | Cases |           DPS change |
+| -------------------------- | ----: | -------------------: |
+| Bolt Dummy 1 Min           |     8 | +0.7050% to +0.7137% |
+| Deluge WTS                 |    12 | −0.0216% to +0.0294% |
+| Deluge WTS Team            |    12 | −1.7119% to +0.0275% |
+| Wings Dawnsun              |    10 | +0.0146% to +0.0170% |
+| Wings Jadebreaker          |    10 | +0.0055% to +0.0063% |
+| Strength Mhysa 5 Min       |    18 | −0.3070% to −0.0036% |
+| Strength Mixed Dummy 1 Min |    18 | −1.0193% to −0.0050% |
+
+Three faster Blue Tabs let Bolt's last Blue VC land twice. Earlier End of
+Gale returns move both Wings breaks. The Bolt and Wings fixed Qi thresholds
+follow their respective breaks. Echoes' 1.093s gate changes healing in eight
+Deluge cases and reduces Qi Blade hits from 34 to 32 in WTS Team Fully
+Relayed Min IB at BT19. In Strength Mixed Fully Relayed Min at BT18, fifteen
+third-stage slams retain all 30 hits. Their total recovery increases by
+0.1875s, pushing one Snowparting charged hit past 60 seconds.
+
+## Umbra Sword Trial dummy presets (December 12, 2026)
+
+The 24 reviewed cases cover four builds at BT18 and BT19. Each revised
+rotation adds one Blood Burst in 60 seconds. All three fixtures include
+Swallow’s Agility. The guard uses Fire and no script, while the fixed Qi
+events were measured with Fire-Poison and Voidrot as described in
+[the Umbra calibration](skill-data.md#umbra-sword-trial-dummy-presets).
+
+| Rotation        | BT19 Fully Relayed previous DPS | Updated DPS |
+| --------------- | ------------------------------: | ----------: |
+| 38 BB DH, 40 ms |                       95,420.43 |   96,906.67 |
+| 39 BB DH, 25 ms |                       94,899.53 |   96,938.36 |
+| 41 BB, 40 ms    |                       94,172.31 |   95,188.84 |
+
+The subsequent 25 ms revision moves Sober Sorrow before the first Sword
+Special, reorders later Specials and recalibrates the fixed Qi events.
+The eight approved cases gain 1.04–1.10% over the 39 BB DH result above.
+BT19 Fully Relayed rises from 96,938.36 to 97,986.16 DPS in 60 seconds.
+
+The additional 20 ms preset (`bellstrikeUmbra/dummy-1-min-42-bb-20ms`)
+adds eight approved baselines. It uses Swallow’s Agility and lands 42
+Blood Bursts without Dragon Head. Fully Relayed reaches 91,003.95 DPS at
+BT18 and 96,221.73 at BT19 under the same Fire and no-script settings.
+
+## Splendor fixed Qi thresholds (2026-12-12)
+
+The 99.99% events let Jadeware respond to the first Qi loss of each bar.
+On BT19 Fully Relayed, removing those events restored the previous DPS exactly.
+The 29.99% events and regular Ghostly Step preserved that baseline. All four
+runs still last 60 seconds.
+
+| Build         | BT  | Previous DPS | Accepted DPS |
+| ------------- | --- | -----------: | -----------: |
+| Full          | 18  |   101,553.98 |   101,763.69 |
+| Fully Relayed | 18  |    98,263.50 |    98,464.75 |
+| Full          | 19  |   106,988.10 |   107,210.75 |
+| Fully Relayed | 19  |   103,645.61 |   103,859.58 |
+
+## Splendor 84 waves (2026-12-12)
+
+The reviewed 40 ms Sword Trial dummy preset replaces the 15 ms 81-wave route
+under its existing ID. The new 60-second fixtures use Swallow’s Agility,
+Fire-Poison and Voidrot. Both Qi cycles use fixed times calibrated against the
+BT19 Fully Relayed build as described in [skill data](skill-data.md#bellstrike-splendor).
+The differences include setup and timing changes as well as the extra three waves.
+
+| Build         | BT  | Previous DPS | Accepted DPS |
+| ------------- | --- | -----------: | -----------: |
+| Full          | 18  |    91,302.82 |   101,553.98 |
+| Fully Relayed | 18  |    88,365.53 |    98,263.50 |
+| Full          | 19  |    96,290.29 |   106,988.10 |
+| Fully Relayed | 19  |    93,303.12 |   103,645.61 |
+
 ## December 11 Global Kite coefficient acceptance (2026-12-11)
 
 The user approved 30 cases across the three 60-second Kite presets.

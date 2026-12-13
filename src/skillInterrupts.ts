@@ -156,6 +156,7 @@ type InterruptWeapon = { martialArt?: WeaponId; family?: WeaponFamily }
 export type InterruptContext = {
   source: SkillRecord
   point: SkillInterruptPoint
+  recoveryRelativeInterruptTime?: number
   waited: number
   weapon?: InterruptWeapon
 }
@@ -195,7 +196,12 @@ export function canFollowInterrupt(
   if (point.allow?.includes(followUpId)) return true
   if (followUp.requiresInterrupt || followUp.tags?.some(tag => point.denyTags?.includes(tag))) return false
   const window = source.interruptPriority?.windows?.find(
-    ({ from, until }) => from <= point.time && (until === undefined || point.time < until),
+    ({ from, until, segment, martialArt, shiftEndWithRecovery }) => {
+      if (martialArt !== undefined && martialArt !== (weapon?.martialArt ?? source.martialArt)) return false
+      if (segment !== undefined && segment !== point.segment) return false
+      const endTime = shiftEndWithRecovery ? (context.recoveryRelativeInterruptTime ?? point.time) : point.time
+      return from <= point.time && (until === undefined || endTime < until)
+    },
   )
   const priority = window?.priority ?? source.interruptPriority?.priority
   const nextPriority = followUp.interruptPriority?.priority
@@ -245,9 +251,30 @@ function collectLegacySkillCasts(skills: Record<string, SkillRecord>) {
   return casts
 }
 
+// Numeric interrupt keys saved before the December 12 Global timing correction.
+const retimedInterrupts: Record<string, Record<number, number | string>> = {
+  EchoesOfAThousandPlants: { 0.625: "EchoesOfAThousandPlantsCancel" },
+  PhalanxbaneQ: { 0.311: "segment:0:0" },
+  PhalanxbaneHeavyCharged1: { 0.3875: 0.48175799, 0.4875: 0.60844938 },
+  PhalanxbaneHeavyCharged2: { 0.7: 0.642618515, 0.85: 0.8001455641666667 },
+  PhalanxbaneHeavyCharged3: { 0.7: 0.642618515, 0.775: 0.8001455641666667 },
+  EndOfGale: {
+    0.566: 0.47733333333333333,
+    0.966: 0.8773333333333333,
+    1.366: 1.2773333333333334,
+    1.766: 1.6773333333333333,
+    1.816: 1.7145454545454546,
+  },
+}
+
 export function migrateSkillTiming(step: RotationStep, skills: Record<string, SkillRecord>): RotationStep {
   if (step.type !== "skill" || !step.skill) return step
   const skill = migrateSkillId(step.skill)
+  if (typeof step.interruptAt === "number") {
+    const interruptAt = retimedInterrupts[skill]?.[step.interruptAt]
+    if (interruptAt !== undefined && !skillInterruptPoint(step, skills[skill], skills))
+      return { ...step, skill, interruptAt }
+  }
   if (skill === "SweepAll" && skills.SweepAllFull)
     return { ...step, skill: "SweepAllFull", interruptAt: step.interruptAt ?? "SweepAllFirstHit" }
   if (
@@ -289,7 +316,13 @@ export function skillCastDefinitions(skills: Record<string, SkillRecord>) {
   const casts = legacySkillCasts(skills)
   if (!casts.size) return skills
   const resolved = { ...skills }
-  for (const [id, cast] of casts) resolved[id] ??= skillCastRouteDefinition(cast)
+  for (const [id, cast] of casts) {
+    if (resolved[id]) continue
+    const definition = skillCastRouteDefinition(cast)
+    // A timing or miss route spends the same charge as the original cast.
+    if (definition.cooldown !== undefined) definition.cooldownGroup ??= cast.sourceId
+    resolved[id] = definition
+  }
   return resolved
 }
 
@@ -329,6 +362,38 @@ export function resolveSkillCastRoutes(rotation: RotationRecord, skills: Record<
 }
 
 type PendingInterrupt = InterruptContext & { index: number }
+
+/** A staged cast cannot borrow a later segment's priority to enter early.
+ * Keep the original cutoff in storage and in the editor for correction. */
+export function withInterruptRecovery(
+  rotation: RotationRecord,
+  skills: Record<string, SkillRecord>,
+  weapon?: WeaponId,
+) {
+  const staged = (step: RotationStep) => {
+    if (step.type !== "skill" || !step.skill) return false
+    const entry = skills[step.skill]?.interruptPriority
+    return entry?.windows?.some(window => window.segment !== undefined && window.priority > entry.priority)
+  }
+  if (!rotation.steps.some(staged)) return rotation
+  const steps = rotation.steps.map(step => migrateSkillTiming(step, skills))
+  if (!steps.some(step => step.type === "skill" && step.interruptAt !== undefined)) return rotation
+  const { before, invalidSteps } = rotationInterrupts(steps, skills, weapon)
+  let resolved: RotationStep[] | undefined
+  for (const [index, pending] of before) {
+    const next = steps[index]
+    if (next.type !== "skill" || !next.skill || !invalidSteps.has(pending.index)) continue
+    const source = steps[pending.index]
+    if (!staged(next) && !staged(source)) continue
+    if (source.type !== "skill" || !pending.source.interruptPriority || !skills[next.skill]?.interruptPriority) continue
+    // Recovery-relative windows need the live modifier state to judge the cutoff.
+    if (pending.source.interruptPriority.windows?.some(window => window.shiftEndWithRecovery)) continue
+    const { interruptAt: _cutoff, ...full } = source
+    resolved ??= rotation.steps.slice()
+    resolved[pending.index] = full
+  }
+  return resolved ? { ...rotation, steps: resolved } : rotation
+}
 
 export function rotationInterrupts(
   steps: readonly RotationStep[],
@@ -379,9 +444,18 @@ export function rotationInterrupts(
     }
     const resolved = resolvedTimings.get(index)
     const recovery = resolved?.defaultInterruptTime ?? resolveActionTime(skill.defaultInterruptTime ?? skill.castTime)
-    const cutoff = resolved?.effectiveCastTime ?? point.time
+    const restored =
+      resolved?.step.type === "skill" && resolved.step.skill === step.skill && resolved.step.interruptAt === undefined
+    const cutoff = restored ? point.time : (resolved?.effectiveCastTime ?? point.time)
     if (!point.only && point.segment === undefined && cutoff + 1e-9 >= recovery) continue
-    pending = { index, source: skill, point, weapon: activeWeapon, waited: 0 }
+    pending = {
+      index,
+      source: skill,
+      point,
+      weapon: activeWeapon,
+      waited: 0,
+      recoveryRelativeInterruptTime: resolved?.recoveryRelativeInterruptTime,
+    }
   }
   if (pending) invalidSteps.add(pending.index)
   return { invalidSteps, before, trailing: pending }

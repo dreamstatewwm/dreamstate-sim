@@ -5,8 +5,8 @@ import { calculateRotationBaseline } from "@/calculations/rotationCalculator"
 
 import { loadDpsSnapshotFixtures } from "./helpers/dps-snapshot-fixtures"
 
-it("aligns Splendor Qi thresholds with the third wave before the second full Spear Q", async () => {
-  const { pathId, rotation, fixture } = (await loadDpsSnapshotFixtures()).find(
+it("aligns fixed Splendor Qi events with automatic threshold crossings and both breaks", async () => {
+  const { pathId, rotation, fixture } = (await loadDpsSnapshotFixtures("19")).find(
     entry => entry.pathId === "bellstrikeSplendor",
   )!
   const bundle = buildPresetRotationBundle(
@@ -14,30 +14,61 @@ it("aligns Splendor Qi thresholds with the third wave before the second full Spe
     fixture.build,
   )!
   const { timeline } = calculateRotationBaseline(bundle)
-  const battleStart = timeline[0].battleStartTime!
-  const casts = timeline.filter(row => row.kind === "rotation" && row.step.type === "skill")
-  const secondQ = casts.filter(row => row.step.type === "skill" && row.step.skill === "QiankunsLock")[1]
-  const sword = casts[casts.indexOf(secondQ) - 1]
-  expect(sword.step).toMatchObject({ skill: "VagrantSword2" })
-  const hits = sword.actions.filter(action => action.type === "damage")
-  expect(hits).toHaveLength(3)
-  const breakTime = sword.startTime + Number(hits[2].time) - battleStart
-  const qiRows = timeline.filter(row => row.step.type === "event" && row.step.event === "Qi")
-  const firstBreak = qiRows.find(
-    row => row.step.type === "event" && row.step.event === "Qi" && row.step.targetQiRatio === 0,
-  )
-  expect(firstBreak!.startTime - battleStart).toBeCloseTo(breakTime, 8)
-  const recoveryTime = secondQ.debuffs.get("Exhausted")!.expiresAt! - battleStart
-  expect(recoveryTime - breakTime).toBeCloseTo(10, 8)
-  for (const [ratio, fraction] of [
-    [0.5999, 0.4],
-    [0.3999, 0.6],
-  ]) {
-    const thresholds = qiRows.filter(
-      row => row.step.type === "event" && row.step.event === "Qi" && row.step.targetQiRatio === ratio,
+  const hits = timeline
+    .flatMap(row =>
+      row.actions.flatMap((action, index) =>
+        action.type === "damage" && row.actionStates[index]?.combatOrder !== undefined
+          ? [{ skill: row.step.skill, time: row.startTime + Number(action.time), state: row.actionStates[index] }]
+          : [],
+      ),
     )
-    expect(thresholds).toHaveLength(2)
-    expect(thresholds[0].startTime - battleStart).toBeCloseTo(breakTime * fraction, 8)
-    expect(thresholds[1].startTime - battleStart).toBeCloseTo(recoveryTime + 4 + breakTime * fraction, 8)
+    .sort((a, b) => a.time - b.time)
+  const qi = timeline.filter(row => row.step.type === "event" && row.step.event === "Qi")
+  const automatic = buildPresetRotationBundle(
+    {
+      pathId,
+      ...fixture,
+      rotation: {
+        ...rotation,
+        automaticQiDamage: true,
+        steps: rotation.steps.filter(step => step.type !== "event" || step.event !== "Qi"),
+      },
+      skillOverrides: {},
+      previewId: null,
+    },
+    fixture.build,
+  )!
+  const actions = calculateRotationBaseline(automatic)
+    .timeline.flatMap(row =>
+      row.actions.flatMap((action, index) => {
+        const state = row.actionStates[index]
+        return state?.combatOrder === undefined
+          ? []
+          : [{ order: state.combatOrder, time: row.startTime + Number(action.time), ratio: state.targetQiRatio }]
+      }),
+    )
+    .sort((a, b) => a.order - b.order)
+  const crossings = actions.flatMap((hit, index) => {
+    const next = actions[index + 1]
+    if (!next) return []
+    return [1, 0.6, 0.4, 0.3, 0]
+      .filter(limit => (limit === 0 ? hit.ratio > 0 && next.ratio === 0 : hit.ratio >= limit && next.ratio < limit))
+      .map(limit => ({ time: hit.time, ratio: Math.max(0, limit - 0.0001) }))
+  })
+  expect(qi).toHaveLength(crossings.length)
+  for (const [index, event] of qi.entries()) {
+    expect(event.startTime - crossings[index].time).toBeCloseTo(0.001, 8)
+    expect(event.step.type === "event" && event.step.event === "Qi" && event.step.targetQiRatio).toBeCloseTo(
+      crossings[index].ratio,
+      8,
+    )
+  }
+  const breaks = qi.filter(row => row.step.type === "event" && row.step.event === "Qi" && row.step.targetQiRatio === 0)
+  expect(breaks).toHaveLength(2)
+  for (const event of breaks) {
+    const before = hits.findLast(hit => hit.time < event.startTime)!
+    const after = hits.find(hit => hit.time > event.startTime)!
+    expect(before.state.debuffs.has("Exhausted")).toBe(false)
+    expect(after.state.debuffs.has("Exhausted")).toBe(true)
   }
 })

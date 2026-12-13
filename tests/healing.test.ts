@@ -389,6 +389,8 @@ describe("healing", () => {
       .filter(row => row.kind === "periodic")
       .flatMap(row => row.actions.map(action => action.hitModifier))
     expect(tickOutcomes).toEqual(Array(6).fill("critical"))
+    // Overlap applications to exercise tick refresh and recipient replacement before the normal 14s recast.
+    const overlappingDrizzle = { ...panaceaFanSkills.MorningDrizzle, cooldown: 0 }
     const refreshedMorningDrizzleTimeline = buildRotationTimeline({
       rotation: {
         name: "Morning Drizzle refresh probe",
@@ -398,7 +400,7 @@ describe("healing", () => {
           castStep("Wait"),
         ],
       },
-      skills: { MorningDrizzle: panaceaFanSkills.MorningDrizzle, Wait: { name: "Wait", castTime: 6, action: [] } },
+      skills: { MorningDrizzle: overlappingDrizzle, Wait: { name: "Wait", castTime: 6, action: [] } },
       eventDefinitions: {},
       dots: {},
       effectDefinitions: { MorningDrizzle: delugeBuffs.MorningDrizzle },
@@ -453,10 +455,7 @@ describe("healing", () => {
         groupSize: 5,
         steps: [...Array.from({ length: 6 }, () => castStep("MorningDrizzle")), castStep("Observe")],
       },
-      skills: {
-        MorningDrizzle: panaceaFanSkills.MorningDrizzle,
-        Observe: { name: "Observe", castTime: 0, action: [] },
-      },
+      skills: { MorningDrizzle: overlappingDrizzle, Observe: { name: "Observe", castTime: 0, action: [] } },
       eventDefinitions: {},
       dots: {},
       effectDefinitions: { MorningDrizzle: delugeBuffs.MorningDrizzle },
@@ -505,7 +504,7 @@ describe("healing", () => {
       )
       .map(row => row.startTime)
     expect(
-      echoesTicks.length === 60 && echoesTicks.every((time, index) => closeTo(time, 1.625 + index)),
+      echoesTicks.length === 60 && echoesTicks.every((time, index) => closeTo(time, 1.6 + index)),
       `Echoes of a Thousand Plants must begin healing 1 second after application and repeat every second for its 60-second duration (${echoesTicks.length} ticks).`,
     ).toBeTruthy()
     const cutoffEchoesResult = calculateRotationBaseline({
@@ -859,14 +858,17 @@ describe("healing", () => {
     const fanQQTimeline = buildRotationTimeline({
       rotation: {
         name: "Fan QQ automatic Echoes probe",
+        ping: 0,
         steps: [
           castStep("EndlessCloud"),
           castStep("EndlessCloudCancel"),
           { type: "event", event: "Delay", duration: 30 },
           castStep("EndlessCloud"),
+          { type: "event", event: "Delay", duration: 1 },
+          castStep("Observe"),
         ],
       },
-      skills: { ...panaceaFanSkills, ...soulshadeUmbrellaSkills },
+      skills: { ...panaceaFanSkills, ...soulshadeUmbrellaSkills, Observe: { castTime: 0, action: [] } },
       eventDefinitions: { Delay: { name: "Delay", castTime: 0, action: [], tags: ["Event"] } },
       dots: {},
       effectDefinitions: delugeBuffs,
@@ -880,6 +882,8 @@ describe("healing", () => {
     const fanQQEchoes = fanQQTimeline.filter(
       row => row.kind === "trigger" && row.step.type === "skill" && row.step.skill === "EchoesOfAThousandPlantsFanQQ",
     )
+    const observedEchoes = fanQQTimeline.find(row => row.step.skill === "Observe")?.buffs.get("EchoesOfAThousandPlants")
+    expect(observedEchoes?.appliedAt).toBeCloseTo(fanQQEchoes[1].startTime + 0.6, 9)
     expect(
       fanQQEchoes.length === 2 && fanQQEchoes.every(row => row.actions.every(action => action.type !== "damage")),
       "Fan QQ must trigger the non-damaging Echoes utility cast only while its shared cooldown is ready.",

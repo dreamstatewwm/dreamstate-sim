@@ -3,7 +3,7 @@
     "interruptPriority": { "sourceSkillId": 20602103, "priority": 2 },
     "name": "Echoes of a Thousand Plants",
     "shortName": "Umbrella Special",
-    "castTime": 1.2,
+    "castTime": 1.093,
     "cooldown": 30,
     "cooldownGroup": "EchoesOfAThousandPlants",
     "action": [
@@ -12,9 +12,8 @@
         "phyCoef": 0.54,
         "phyBonus": 149,
         "attrBonus": 82,
-        "time": 0.625,
-        "attrCoef": 0.54,
-        "interrupt": { "route": { "legacySkillId": "EchoesOfAThousandPlantsCancel" } }
+        "time": 0.5963992753846155,
+        "attrCoef": 0.54
       },
       {
         "type": "apply",
@@ -22,7 +21,8 @@
         "value": "EchoesOfAThousandPlants",
         "stack": 1,
         "reapply": true,
-        "time": 0.625
+        "time": 0.6,
+        "interrupt": { "route": { "legacySkillId": "EchoesOfAThousandPlantsCancel" } }
       }
     ],
     "modifier": [{ "requirement": [{ "target": "self", "value": "MendingLoomT1" }], "effect": { "cooldown": 1 } }],
@@ -33,7 +33,7 @@
   "EchoesOfAThousandPlantsFanQQ": {
     "name": "Echoes of a Thousand Plants",
     "shortName": "Umbrella Special",
-    "castTime": 0.625,
+    "castTime": 0.6,
     "cooldown": 30,
     "cooldownGroup": "EchoesOfAThousandPlants",
     "action": [
@@ -43,7 +43,7 @@
         "value": "EchoesOfAThousandPlants",
         "stack": 1,
         "reapply": true,
-        "time": 0.625
+        "time": 0.6
       }
     ],
     "modifier": [{ "requirement": [{ "target": "self", "value": "MendingLoomT1" }], "effect": { "cooldown": 1 } }],
@@ -91,7 +91,8 @@
     "modifier": [],
     "tags": ["Heal", "MartialArts", "MartialArt", "Umbrella", "SoulshadeUmbrella", "FloatingGrace"],
     "martialArt": "soulshadeUmbrella",
-    "weapon": "Umbrella"
+    "weapon": "Umbrella",
+    "cooldown": 30
   },
   "MendingLoomHealing": {
     "name": "Mending Loom",

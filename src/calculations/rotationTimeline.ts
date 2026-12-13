@@ -8,6 +8,7 @@ import {
   skillInterruptKey,
   skillInterruptPoint,
   skillInterruptPoints,
+  withInterruptRecovery,
   type InterruptRouteEvent,
   type SkillInterruptDescription,
   type SkillInterruptPoint,
@@ -143,8 +144,15 @@ export type SkillRecord = {
   interruptPriority?: {
     sourceSkillId?: number
     priority: number
-    /** Outgoing cast priority on [from, until) in unscaled action seconds. */
-    windows?: { from: number; until?: number; priority: number }[]
+    /** First matching outgoing priority on [from, until) in unscaled action seconds. */
+    windows?: {
+      from: number
+      until?: number
+      segment?: number
+      martialArt?: WeaponId
+      shiftEndWithRecovery?: boolean
+      priority: number
+    }[]
   }
   /** This skill can be used only when the previous interrupt point explicitly admits it. */
   requiresInterrupt?: boolean
@@ -376,6 +384,8 @@ export type TimelineRow = {
   currentWeapon?: WeaponFamily
   effectiveCastTime: number
   defaultInterruptTime?: number
+  /** Priority comparison time on the authored clock, undoing delays shared with recovery. */
+  recoveryRelativeInterruptTime?: number
   /** Seconds from input to each timing choice resolved for this cast. */
   interruptTimes?: Map<number | string, number>
   /** Follow-up restrictions at this row's resolved input time. */
@@ -697,7 +707,21 @@ function boostDamageCollection(
     : { sourceRowId: fallbackSourceRowId }
 }
 
+export type QiTiming = { time: number; sortOrder: number[]; ratio: number }
+
+// Preserve each distinct set of percentage requirements, including Convergence at exactly 60%.
+function fixedQiRatio(ratio: number) {
+  if (ratio === 0) return 0
+  if (ratio < 0.3) return 0.2999
+  if (ratio < 0.4) return 0.3999
+  if (ratio <= 0.6) return 0.5999
+  if (ratio < 1) return 0.9999
+  return 1
+}
+
 export type TimelineBuildInput = {
+  fixedQi?: readonly QiTiming[]
+  onQiCrossing?: (timing: QiTiming) => void
   /** Collect interrupt timings and combo eligibility for the rotation editor. */
   collectInterruptTimes?: boolean
   /** Maximum processed combat events; 0 disables the limit. */
@@ -1455,11 +1479,13 @@ export function buildRotationTimeline(
   createActionResolver?: TimelineActionResolverFactory,
 ): TimelineRow[] {
   type TimelineEvent = {
+    fixedQiRatio?: number
     time: number
     sortOrder: number[]
     kind:
       | "start"
       | "battleStart"
+      | "fixedQi"
       | "castEnd"
       | "attackResponse"
       | "subActionStart"
@@ -1492,7 +1518,10 @@ export function buildRotationTimeline(
     return left.length - right.length
   }
   const { eventDefinitions, dots, effectDefinitions, innerWayRules, setupEffects, weapons } = input
-  const { rotation, skills, timingRoutes } = resolveSkillCastRoutes(input.rotation, input.skills)
+  const { rotation, skills, timingRoutes } = resolveSkillCastRoutes(
+    withInterruptRecovery(input.rotation, input.skills, weapons[0]),
+    input.skills,
+  )
   const qiProfile = automaticQiProfile(rotation)
   const staticResourceCostRules = [
     ...setupEffects,
@@ -3390,13 +3419,15 @@ export function buildRotationTimeline(
       })
     })
   }
+  const timingValue = (value: unknown, actionTime: number, fallback: number) =>
+    typeof value === "number" && Number.isFinite(value)
+      ? value
+      : (resolveSegmentValue(value, { actionTime }) ?? fallback)
+  const castOffset = (modifiers: EditableObject[], time: number) =>
+    modifiers.reduce((total, effect) => total + timingValue(effect.castTimeModifier, time, 0), 0)
   const castTimingAdjuster = (modifiers: EditableObject[]) => {
-    const timingValue = (value: unknown, actionTime: number, fallback: number) =>
-      typeof value === "number" && Number.isFinite(value)
-        ? value
-        : (resolveSegmentValue(value, { actionTime }) ?? fallback)
     return (time: number) => {
-      const modifier = modifiers.reduce((total, effect) => total + timingValue(effect.castTimeModifier, time, 0), 0)
+      const modifier = castOffset(modifiers, time)
       const multiplier = modifiers.reduce((total, effect) => total * timingValue(effect.castTimeMultiplier, time, 1), 1)
       return Math.max(0, time + modifier) * multiplier
     }
@@ -3487,6 +3518,11 @@ export function buildRotationTimeline(
     if (row.kind === "rotation" && row.step.type === "skill") {
       const recoveryTime = resolveActionTime(row.skill?.defaultInterruptTime ?? row.skill?.castTime, requirementState())
       row.defaultInterruptTime = adjust(recoveryTime)
+      if (interrupt && row.skill?.interruptPriority?.windows?.some(window => window.shiftEndWithRecovery))
+        row.recoveryRelativeInterruptTime =
+          interrupt.time +
+          castOffset(row.modifierEffects, interrupt.time) -
+          castOffset(row.modifierEffects, recoveryTime)
       if (!interrupt && row.step.duration === undefined && !timingRoutes.has(row.step.skill ?? ""))
         row.effectiveCastTime = fullCastEnd(Math.max(row.effectiveCastTime, row.defaultInterruptTime), row.actions)
     }
@@ -3755,13 +3791,22 @@ export function buildRotationTimeline(
   let targetAttackOccurrence = 0
   // A timed-only encounter still has a clock even without an ordered cast.
   const initialTimedRow =
-    attackPatterns.length > 0 && !rows.length && timed[0]
+    (attackPatterns.length > 0 || input.fixedQi?.length) && !rows.length && timed[0]
       ? createRow(timed[0].index, timed[0].step, timed[0].time)
       : undefined
   const startBattle = (time: number, row = rows[0] ?? initialTimedRow) => {
     battleStarted = true
     battleStartTime = time
     outcomeMachine?.startBattle(time)
+    if (row && input.fixedQi)
+      for (const marker of input.fixedQi)
+        events.push({
+          kind: "fixedQi",
+          time: time + marker.time,
+          sortOrder: marker.sortOrder,
+          fixedQiRatio: marker.ratio,
+          row,
+        })
     if (row && effectTriggersByEvent.has("battleStart"))
       events.push({ kind: "battleStart", time, sortOrder: [-3], row })
     if (rotation.eventTimeReference === "battleStart")
@@ -4589,6 +4634,8 @@ export function buildRotationTimeline(
     // Lifecycle triggers share the ordinary action executor without adding a stored or displayed action.
     const lifecycleAction = () => {
       switch (event.kind) {
+        case "fixedQi":
+          return { type: "fixedQi" }
         case "battleStart":
           return { type: "battleStart" }
         case "start":
@@ -5713,14 +5760,29 @@ export function buildRotationTimeline(
         )
       continue
     }
+    const updateTargetQi = (ratio: number) => {
+      targetQiRatio = ratio
+      resources = { ...resources, Qi: ratio * 100 }
+      if (ratio === 0) applyTriggerAction({ type: "apply", target: "target", value: "Exhausted" }, "setup")
+    }
+    if (event.kind === "fixedQi" && qiProfile) {
+      targetQi = event.fixedQiRatio! * qiProfile.max
+      updateTargetQi(event.fixedQiRatio!)
+      continue
+    }
     const settleTargetQi = (damage: number | undefined, indirect: boolean) => {
       if (!qiProfile || !damage || debuffs.has("Exhausted")) return
       if (!indirect && compareTimelineTime(event.time, qiImmuneUntil) < 0) return
       targetQi = Math.min(qiProfile.max, Math.max(0, targetQi - damage))
-      targetQiRatio = targetQi / qiProfile.max
-      resources = { ...resources, Qi: targetQiRatio * 100 }
+      const ratio = targetQi / qiProfile.max
+      if (input.onQiCrossing && fixedQiRatio(ratio) !== fixedQiRatio(targetQiRatio))
+        input.onQiCrossing({
+          time: event.time - battleStartTime,
+          sortOrder: [...event.sortOrder, -1],
+          ratio: fixedQiRatio(ratio),
+        })
+      updateTargetQi(ratio)
       if (targetQi === 0) {
-        applyTriggerAction({ type: "apply", target: "target", value: "Exhausted" }, "setup")
         qiImmuneUntil = (debuffs.get("Exhausted")?.expiresAt ?? event.time) + qiProfile.recoveryImmunity
       }
     }

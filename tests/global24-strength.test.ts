@@ -7,6 +7,7 @@ import {
   type TimelineBuildInput,
 } from "@/calculations/rotationTimeline"
 import type { TrackedEffect } from "@/calculations/rotationTimeline"
+import { migrateSkillTiming, rotationInterrupts } from "@/skillInterrupts"
 import { resolveSkillCalculationDefinitions } from "@/skillOverrides"
 
 const current = combatDefinitionsFor(null)
@@ -26,10 +27,40 @@ function timelineFor(definitions: typeof current, rotation: TimelineBuildInput["
 }
 
 describe("Global 2.4 shipped combat behavior", () => {
+  it.each([false, true])("times the second Q and its retained summon with Guard %s", guarded => {
+    const skill = "PhalanxbaneQ"
+    const input = timelineFor(current, { name: "Mo QQ", ping: 40, steps: [] })
+    const cast = migrateSkillTiming({ type: "skill", skill, interruptAt: 0.311 }, input.skills)
+    const check = (next: string) =>
+      rotationInterrupts([cast, { type: "skill", skill: next }], input.skills).invalidSteps
+    expect(check("Deflect").size).toBe(0)
+    input.skills.TestSweep = { martialArt: "phalanxbane", interruptPriority: { priority: 3 } }
+    expect(check("TestSweep")).toEqual(new Set([0]))
+    input.rotation.steps = [
+      cast,
+      { type: "skill", skill: "Deflect" },
+      { type: "skill", skill: "PhalanxbaneLight1" },
+      { type: "skill", skill: "PhalanxbaneLight1" },
+    ]
+    const rows = buildRotationTimeline({
+      ...input,
+      collectInterruptTimes: true,
+      initialBuffs: guarded ? [{ name: "IronGuard", stack: 1 }] : [],
+    })
+    const hit = guarded ? 0.23939795133333333 : 0.310754856
+    const row = rows[0]
+    expect(row.startTime).toBeCloseTo(0.04, 9)
+    expect(row.actions[1].time).toBeCloseTo(0.04 + hit, 9)
+    expect(row.effectiveCastTime).toBeCloseTo(0.04 + hit, 9)
+    expect(row.interruptTimes?.get("segment:0:0")).toBeCloseTo(0.08 + hit, 9)
+    const soldiers = rows.filter(entry => entry.step.skill === "AnxiSoldierTotalAnnihilation")
+    expect(soldiers.map(soldier => Number(soldier.startTime.toFixed(9)))).toEqual(guarded ? [0.993] : [])
+  })
+
   it.each([
-    ["PhalanxbaneHeavyCharged1", [0.7875, 0.8875], [0.7875, 0.8875]],
-    ["PhalanxbaneHeavyCharged2", [2.05, 2.2], [1.7333333333, 1.8833333333]],
-    ["PhalanxbaneHeavyCharged3", [2.65, 2.725], [2.1333333333, 2.2083333333]],
+    ["PhalanxbaneHeavyCharged1", [0.88175799, 1.00844938], [0.88175799, 1.00844938]],
+    ["PhalanxbaneHeavyCharged2", [1.992618515, 2.150145564], [1.675951848, 1.833478898]],
+    ["PhalanxbaneHeavyCharged3", [2.592618515, 2.750145564], [2.075951848, 2.233478898]],
   ] as const)("offers both direct hits on %s and preserves fast and regular charge timing", (skill, regular, fast) => {
     const definitions = timelineFor(current, { name: "Burning Heart", steps: [] })
     const options = expandedSkillInterruptOptions(skill, definitions.skills).filter(
@@ -65,17 +96,17 @@ describe("Global 2.4 shipped combat behavior", () => {
       name: "Burning Heart selector",
       ping: 40,
       steps: [
-        { type: "skill", skill, interruptAt: 0.7 },
+        { type: "skill", skill, interruptAt: 0.642618515 },
         { type: "skill", skill: "Deflect" },
       ],
     })
     for (const [initialBuffs, expected] of [
-      [[], [2.69, 2.765]],
-      [[{ name: "InnerPassion", stack: 1 }], [2.1733333333, 2.2483333333]],
+      [[], [2.632618515, 2.790145564166667]],
+      [[{ name: "InnerPassion", stack: 1 }], [2.115951848333333, 2.2734788975]],
     ] as const) {
       const [row] = buildRotationTimeline({ ...input, collectInterruptTimes: true, initialBuffs: [...initialBuffs] })
-      expect(row.interruptTimes?.get(0.7)).toBeCloseTo(expected[0], 9)
-      expect(row.interruptTimes?.get(0.775)).toBeCloseTo(expected[1], 9)
+      expect(row.interruptTimes?.get(0.642618515)).toBeCloseTo(expected[0], 9)
+      expect(row.interruptTimes?.get(0.8001455641666667)).toBeCloseTo(expected[1], 9)
       expect(row.effectiveCastTime).toBeCloseTo(expected[0], 9)
       expect(row.actions.filter(action => action.type === "damage")).toHaveLength(1)
     }

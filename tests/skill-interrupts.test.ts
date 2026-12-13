@@ -57,6 +57,179 @@ const timeline = (
   })
 
 describe("skill interrupts", () => {
+  it("uses Flamelash's active martial art for its outgoing priority only", () => {
+    const source = allSkillDefinitions.Flamelash
+    const allows = (martialArt: "infernalTwinblades" | "mortalRopeDart", priority: number) =>
+      canFollowInterrupt({ source, point: { time: 0.1 }, weapon: { martialArt }, waited: 0 }, "Probe", {
+        tags: ["General"],
+        interruptPriority: { priority },
+      })
+    expect(allows("infernalTwinblades", 8)).toBe(false)
+    expect(allows("infernalTwinblades", 9)).toBe(true)
+    expect(allows("mortalRopeDart", 9)).toBe(false)
+    expect(allows("mortalRopeDart", 1000)).toBe(false)
+    expect(allows("mortalRopeDart", 1001)).toBe(true)
+    const context = { point: { time: 0.1 }, weapon: { martialArt: "infernalTwinblades" as const }, waited: 0 }
+    const incoming = (priority: number) =>
+      canFollowInterrupt({ ...context, source: { interruptPriority: { priority } } }, "Flamelash", source)
+    expect(incoming(1)).toBe(true)
+    expect(incoming(2)).toBe(false)
+  })
+
+  it("cuts Echoes at contact without granting the buff, and preserves saved buff cancels", () => {
+    const skill = "EchoesOfAThousandPlants"
+    const [contact] = expandedSkillInterruptOptions(skill, allSkillDefinitions)
+    const run = (cast: RotationRecord["steps"][number]) => {
+      const rotation = migrateRotation({ name: "Echoes", ping: 0, steps: [cast, { type: "skill", skill: "Deflect" }] })
+      const rows = timeline(rotation, allSkillDefinitions, { effectDefinitions: { [skill]: { duration: 60 } } })
+      expect(rotationInterrupts(rotation.steps, allSkillDefinitions, undefined, rows).invalidSteps.size).toBe(0)
+      expect(rows[0].actions.filter(action => action.type === "damage")).toHaveLength(1)
+      return rows.find(row => row.step.skill === "Deflect")!
+    }
+    const early = run({ type: "skill", skill, interruptAt: contact.key })
+    expect(early.startTime).toBeCloseTo(0.5963992753846155, 9)
+    expect(early.buffs.has(skill)).toBe(false)
+    for (const saved of [
+      { type: "skill", skill: "EchoesOfAThousandPlantsCancel" },
+      { type: "skill", skill, interruptAt: 0.625 },
+    ] as const) {
+      const next = run(saved)
+      expect(next.startTime).toBeCloseTo(0.6, 9)
+      expect(next.buffs.get(skill)?.appliedAt).toBeCloseTo(0.6, 9)
+    }
+  })
+
+  it.each([1, 2, 3, 4])("resets End of Gale on return after %i dashes", enemyCount => {
+    const skill = "EndOfGale"
+    const options = expandedSkillInterruptOptions(skill, allSkillDefinitions)
+    const check = (index: number) => {
+      const steps: RotationRecord["steps"] = [
+        { type: "skill", skill, interruptAt: options[index].key },
+        { type: "skill", skill: "Deflect" },
+      ]
+      const rows = timeline({ name: skill, enemyCount, ping: 40, steps }, allSkillDefinitions, {
+        collectInterruptTimes: true,
+        innerWayConditions: ["ZephyrWhispersT0", "ZephyrWhispersT3"],
+      })
+      return rotationInterrupts(steps, allSkillDefinitions, undefined, rows).invalidSteps
+    }
+    expect(check(enemyCount - 1)).toEqual(new Set([0]))
+    expect(check(options.length - 1).size).toBe(0)
+  })
+
+  it.each([
+    ["PhalanxbaneHeavyCharged1", 0.3875],
+    ["PhalanxbaneHeavyCharged2", 0.85],
+    ["PhalanxbaneHeavyCharged3", 0.775],
+  ] as const)("keeps the saved %s slam marker and blocks equal-priority follow-ups", (skill, interruptAt) => {
+    const cast = migrateSkillTiming({ type: "skill", skill, interruptAt }, allSkillDefinitions)
+    const invalid = (next: string) =>
+      rotationInterrupts([cast, { type: "skill", skill: next }], allSkillDefinitions).invalidSteps
+    expect(invalid("LeapingToadFull")).toEqual(new Set([0]))
+    expect(invalid("PhalanxbaneQ")).toEqual(new Set([0]))
+    expect(invalid("Deflect").size).toBe(0)
+    const [slam] = timeline(
+      { name: skill, steps: [cast, { type: "skill", skill: "PhalanxbaneQ" }] },
+      allSkillDefinitions,
+    )
+    const [full] = timeline({ name: skill, steps: [{ type: "skill", skill }] }, allSkillDefinitions)
+    expect(slam.effectiveCastTime).toBe(full.effectiveCastTime)
+    expect(slam.actions.filter(action => action.type === "damage")).toHaveLength(2)
+  })
+
+  it.each(["DragonsBreath", "DragonsBreathSmolder"])("requires full Intoxicated %s before Mo QQ", skill => {
+    const breath = { type: "skill", skill, interruptAt: skill + "1" } as const
+    const qq = { type: "skill", skill: "PhalanxbaneQ" } as const
+    const steps = [breath, qq]
+    const setup = { initialBuffs: [{ name: "Intoxicated", stack: 1 }], collectInterruptTimes: true }
+    const run = (first: RotationRecord["steps"][number]) =>
+      timeline({ name: skill, ping: 0, infiniteVitality: true, steps: [first, qq] }, allSkillDefinitions, setup)
+    const rows = run(breath)
+    expect(rotationInterrupts(steps, allSkillDefinitions, "phalanxbane", rows).invalidSteps).toEqual(new Set([0]))
+    const pending = rotationInterrupts([breath], allSkillDefinitions, "phalanxbane").trailing
+    expect(canFollowInterrupt(pending, qq.skill, allSkillDefinitions[qq.skill])).toBe(false)
+    expect(canFollowInterrupt(pending, "Deflect", allSkillDefinitions.Deflect)).toBe(true)
+    expect(rows[0].interruptTimes?.get(skill + "1")).toBeCloseTo(0.6064791536363636, 8)
+    expect(rows[0].effectiveCastTime).toBeCloseTo(2.28, 8)
+    expect(run({ type: "skill", skill: skill + "1" })[0].effectiveCastTime).toBe(rows[0].effectiveCastTime)
+  })
+
+  it("holds Blue Charged through both hits and lowers priority before recovery", () => {
+    const source = allSkillDefinitions.BoltBlueCharged
+    const deflect = (time: number) =>
+      canFollowInterrupt({ source, point: { time }, waited: 0 }, "Deflect", allSkillDefinitions.Deflect)
+    expect(deflect(0.199)).toBe(true)
+    expect(deflect(0.2)).toBe(false)
+    for (const point of skillInterruptPoints(source)) expect(deflect(point.time)).toBe(false)
+    expect(deflect(0.955)).toBe(true)
+    expect(
+      canFollowInterrupt(
+        { source, point: { time: 0.955 }, waited: 0 },
+        "LeapingToadFull",
+        allSkillDefinitions.LeapingToadFull,
+      ),
+    ).toBe(false)
+  })
+
+  it.each(["BoltBlueVC", "BoltRedVC", "Whaledraft"])(
+    "blocks Toad but permits Deflect during %s and releases Toad at recovery",
+    skill => {
+      const options = expandedSkillInterruptOptions(skill, allSkillDefinitions)
+      expect(options.length).toBeGreaterThan(0)
+      const invalid = (next: string, interruptAt?: string | number) =>
+        rotationInterrupts(
+          [
+            { type: "skill", skill, interruptAt },
+            { type: "skill", skill: next },
+          ],
+          allSkillDefinitions,
+        ).invalidSteps
+      for (const { key } of options) {
+        expect(invalid("LeapingToadFull", key)).toEqual(new Set([0]))
+        expect(invalid("Deflect", key).size).toBe(0)
+      }
+      expect(invalid("LeapingToadFull").size).toBe(0)
+      const source = { interruptPriority: { priority: 1 } }
+      expect(
+        canFollowInterrupt(
+          { source, point: { time: 0.1 }, weapon: { family: allSkillDefinitions[skill].weapon }, waited: 0 },
+          skill,
+          allSkillDefinitions[skill],
+        ),
+      ).toBe(false)
+    },
+  )
+
+  it.each(["BoltBlueVC", "BoltRedVC"])("uses the same priority at both first-hit timings of %s", skill => {
+    const [{ key }] = expandedSkillInterruptOptions(skill, allSkillDefinitions)
+    const steps: RotationRecord["steps"] = [
+      { type: "skill", skill, interruptAt: key },
+      { type: "skill", skill: "LeapingToadFull" },
+    ]
+    const cutoffs = [false, true].map(lethal => {
+      const rows = timeline({ name: skill, ping: 0, steps }, allSkillDefinitions, {
+        collectInterruptTimes: true,
+        effectDefinitions: { BoltFengRui: { duration: 10 } },
+        initialBuffs: lethal ? [{ name: "BoltFengRui", stack: 1 }] : [],
+      })
+      expect(rotationInterrupts(steps, allSkillDefinitions, undefined, rows).invalidSteps).toEqual(new Set([0]))
+      expect(rows[0].effectiveCastTime).toBeCloseTo(rows[0].interruptTimes!.get(key)!, 9)
+      return rows[0].effectiveCastTime
+    })
+    expect(cutoffs[0]).toBeGreaterThan(cutoffs[1])
+  })
+
+  it.each(["RippleJadebreaker", "RippleDawnsun"])("keeps %s locked through its finisher", skill => {
+    const options = expandedSkillInterruptOptions(skill, allSkillDefinitions)
+    expect(options.length).toBeGreaterThan(0)
+    const deflect = { type: "skill", skill: "Deflect" } as const
+    for (const { key } of options) {
+      const cast = { type: "skill", skill, interruptAt: key } as const
+      expect(rotationInterrupts([cast, deflect], allSkillDefinitions).invalidSteps).toEqual(new Set([0]))
+    }
+    expect(rotationInterrupts([{ type: "skill", skill }, deflect], allSkillDefinitions).invalidSteps.size).toBe(0)
+  })
+
   it("rejects the saved Dragon Head hit cancel and offers the full cast", () => {
     const result = rotationInterrupts(
       [
@@ -401,19 +574,24 @@ describe("skill interrupts", () => {
     expect(rotationInterrupts([{ ...heng, interruptAt: undefined }, mo], allSkillDefinitions).invalidSteps.size).toBe(0)
     expect(
       rotationInterrupts(
-        [{ type: "skill", skill: "PhalanxbaneHeavyCharged1", interruptAt: 0.3875 }, mo],
+        [{ type: "skill", skill: "PhalanxbaneHeavyCharged1", interruptAt: 0.48175799 }, mo],
         allSkillDefinitions,
       ).invalidSteps.size,
-    ).toBe(0)
+    ).toBe(1)
   })
 
   it("uses the active weapon for a Mystic cast and holds it through a pending interrupt", () => {
     const flute = { type: "skill", skill: "FluteOfTheTides", interruptAt: 0.8 } as const
     const mo = { type: "skill", skill: "PhalanxbaneQ" } as const
+    const definitions = {
+      ...allSkillDefinitions,
+      FluteOfTheTides: { ...allSkillDefinitions.FluteOfTheTides, interruptPriority: { priority: 1 } },
+    }
     const swap = { type: "event", event: "MartialArt", before: { action: "start" }, martialArt: "phalanxbane" } as const
-    expect(rotationInterrupts([flute, mo], allSkillDefinitions, "snowparting").invalidSteps).toEqual(new Set([0]))
-    expect(rotationInterrupts([swap, flute, mo], allSkillDefinitions, "snowparting").invalidSteps.size).toBe(0)
-    expect(rotationInterrupts([flute, swap, mo], allSkillDefinitions, "snowparting").invalidSteps).toEqual(new Set([0]))
+    expect(rotationInterrupts([swap, flute, mo], allSkillDefinitions, "snowparting").invalidSteps).toEqual(new Set([1]))
+    expect(rotationInterrupts([flute, mo], definitions, "snowparting").invalidSteps).toEqual(new Set([0]))
+    expect(rotationInterrupts([swap, flute, mo], definitions, "snowparting").invalidSteps.size).toBe(0)
+    expect(rotationInterrupts([flute, swap, mo], definitions, "snowparting").invalidSteps).toEqual(new Set([0]))
   })
 
   it("preserves the saved Leaping Toad cancel and gives full cast its own recovery", () => {

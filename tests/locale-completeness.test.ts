@@ -32,8 +32,11 @@ it("every published locale has all required messages", async () => {
 })
 
 const technicalTerms = new Set([
-  // User-requested abbreviation for the simulator encounter buff.
+  // User-requested abbreviations for effect badges.
   "BGDB",
+  "SSDB",
+  "ES",
+  "JW",
   "DPS",
   "HPS",
   "OCR",
@@ -61,6 +64,10 @@ it.each(["zh-Hant", "ko"])("%s covers required messages without English display 
   expect(Object.keys(translated).sort()).toEqual(expectedLocaleKeys(locale, english, translated))
 
   const creatorTitles = [
+    "data.rotation.bellstrikeUmbra.dummy1Min37BbDh.name",
+    "data.rotation.bellstrikeUmbra.dummy1Min38Bb.name",
+    "data.rotation.bellstrikeUmbra.dummy1Min38BbDh25ms.name",
+    "data.rotation.bellstrikeUmbra.dummy1Min42Bb20ms.name",
     "data.rotation.stonesplitStrength.mhysa5Min.name",
     "data.rotation.stonesplitStrength.mhysaPure5Min.name",
   ]
