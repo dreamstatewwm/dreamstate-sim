@@ -1,26 +1,53 @@
 /*
- * DreamState fork: the Codex look (warm-ink dark theme, blue accent, system font) layered over the
- * upstream tokens. Unlayered rules beat the upstream `@layer tokens`, so the upstream stylesheets
- * stay untouched and keep merging cleanly.
+ * DreamState fork: the Codex look (Dec 2026 redesign: navy and gold, Inter + Cinzel, light and dark)
+ * layered over the upstream tokens. Unlayered rules beat the upstream `@layer tokens`, so the upstream
+ * stylesheets stay untouched and keep merging cleanly. On the live site the Codex deploy swaps the
+ * `ds-header` block in index.html for the real Codex header and loads /assets/shell.css, which sets
+ * `color-scheme` from the Codex theme (`ds-theme`); the rules at the end do the same for local runs.
  */
 :root {
-  --font-latin:
-    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, "Segoe UI", Roboto, "Noto Sans Variable",
-    "Noto Sans", sans-serif;
-  --bg: #141311;
-  --bg-gradient-top: #141311;
-  --surface: #201e1b;
-  --surface-alt: #1b1a17;
-  --surface-sunken: #171614;
-  --surface-header: #2a2824;
-  --border: #3a3732;
-  --text: #e2ddd3;
-  --text-muted: #a09a8e;
-  --primary: #6aaeff;
-  --primary-contrast: #10202f;
-  --backdrop: rgb(10 9 8 / 0.7);
+  --font-latin: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Variable", "Noto Sans", sans-serif;
+  --ds-font-title: "Cinzel", Georgia, serif;
+  --bg: light-dark(#f4efe4, #0a0f1c);
+  --bg-gradient-top: light-dark(#f4efe4, #0a0f1c);
+  --surface: light-dark(#fffbf3, #141a2b);
+  --surface-alt: light-dark(#f8f2e6, #161c2e);
+  --surface-sunken: light-dark(#efe6d6, #0f1424);
+  --surface-header: light-dark(#f1e9da, #1d2438);
+  --border: light-dark(#ddd2be, #2c334b);
+  --border-strong: light-dark(#cfc2aa, #3b4463);
+  --text: light-dark(#262a3a, #e8e2d6);
+  --text-muted: light-dark(#575e7c, #9aa1c2);
+  --text-dim: light-dark(#6b7290, #7f88b2);
+  --primary: light-dark(#8a5a12, #f2c47e);
+  --primary-hover: light-dark(#6f470c, #f7d6a4);
+  --primary-contrast: light-dark(#fffbf3, #1b1206);
+  --secondary: light-dark(#4b55a3, #b7bff0);
+  --backdrop: rgb(6 9 18 / 0.7);
+
+  /* Codex names used by the DreamState page (view.css) */
+  --ds-strong: light-dark(#0d1322, #fbf0d9);
+  --ds-fill: light-dark(rgb(60 66 88 / 0.08), rgb(127 136 178 / 0.16));
+  --ds-fill2: light-dark(rgb(60 66 88 / 0.13), rgb(127 136 178 / 0.24));
+  --ds-tint: light-dark(rgb(138 90 18 / 0.1), rgb(242 196 126 / 0.14));
+  --ds-tint-line: light-dark(rgb(138 90 18 / 0.35), rgb(242 196 126 / 0.35));
+  --ds-card-line: light-dark(#e3d9c6, rgb(183 191 240 / 0.11));
+  --ds-card-grad: light-dark(
+    linear-gradient(transparent, transparent),
+    linear-gradient(180deg, rgb(183 191 240 / 0.06), rgb(183 191 240 / 0) 8.75rem)
+  );
+  --ds-warn: light-dark(#a8432c, #f2a38e);
 }
 
+:root[data-theme="light"] {
+  color-scheme: only light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: only dark;
+}
+
+/* The old stand-alone bar, kept for local runs; the live site shows the Codex header instead. */
 .ds-bar {
   display: flex;
   flex-wrap: wrap;
@@ -28,21 +55,26 @@
   justify-content: space-between;
   gap: var(--space-xs) var(--space-md);
   padding: var(--space-sm) var(--space-md);
-  background: #141311;
-  border-bottom: 1px solid #3a3732;
+  background: light-dark(#fbf7ee, #0d1322);
+  border-bottom: 1px solid var(--border);
   font-family: var(--font-sans);
   font-size: 0.875rem;
-  color: #a09a8e;
+  color: var(--text-muted);
 }
 
 .ds-bar a {
-  color: #6aaeff;
+  color: var(--primary);
   text-decoration: none;
   font-weight: 600;
 }
 
+.ds-bar a:hover {
+  color: var(--primary-hover);
+}
+
 .ds-bar .ds-home {
-  color: #f3efe7;
+  color: var(--ds-strong);
+  font-family: var(--ds-font-title);
   font-size: 1rem;
 }
 

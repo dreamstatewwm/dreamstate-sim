@@ -6,7 +6,13 @@
     <meta name="color-scheme" content="light dark" />
     <script>
       try {
-        const appearance = localStorage.getItem("wwm-appearance")
+        // DreamState fork: the Codex theme (shared with the rest of the site) wins.
+        const codexTheme = localStorage.getItem("ds-theme")
+        if (codexTheme === "light" || codexTheme === "dark") {
+          document.documentElement.dataset.theme = codexTheme
+          document.querySelector('meta[name="color-scheme"]').content = codexTheme
+        }
+        const appearance = codexTheme ? null : localStorage.getItem("wwm-appearance")
         const scheme = document.querySelector('meta[name="color-scheme"]')
         if (appearance === "original") {
           document.documentElement.dataset.appearance = "original"
@@ -36,7 +42,10 @@
     <title>Where Builds Meet | Where Winds Meet DPS Simulator</title>
   </head>
   <body>
-    <!-- DreamState fork: Codex bar with the GPL notice for this modified version. -->
+    <!-- DreamState fork: Codex bar with the GPL notice for this modified version. The Codex deploy
+         replaces everything between the ds-header markers with the Codex header (see the Codex repo,
+         scripts/site/sim_shell.py) and keeps the GPL notice. -->
+    <!-- ds-header -->
     <header class="ds-bar">
       <a class="ds-home" href="/">DreamState Build Codex · Simulator</a>
       <small
@@ -45,6 +54,7 @@
       >
       <a href="/">← Back to the Codex</a>
     </header>
+    <!-- /ds-header -->
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
