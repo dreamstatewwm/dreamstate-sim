@@ -2871,8 +2871,8 @@
         },
         "enduranceFood": "SwallowsAgility"
       },
-      "dps": 95090.1094731658,
-      "totalDamage": 5705406.5683899475,
+      "dps": 96524.39692199191,
+      "totalDamage": 5791463.815319515,
       "hps": 0,
       "totalHealing": 0,
       "duration": 60
@@ -2901,8 +2901,8 @@
         },
         "enduranceFood": "SwallowsAgility"
       },
-      "dps": 100450.37591192179,
-      "totalDamage": 6027022.554715307,
+      "dps": 101974.40658989151,
+      "totalDamage": 6118464.395393491,
       "hps": 0,
       "totalHealing": 0,
       "duration": 60
@@ -2931,8 +2931,8 @@
         },
         "enduranceFood": "SwallowsAgility"
       },
-      "dps": 94728.08343009398,
-      "totalDamage": 5683685.005805639,
+      "dps": 96197.71206969394,
+      "totalDamage": 5771862.724181636,
       "hps": 0,
       "totalHealing": 0,
       "duration": 60
@@ -2961,8 +2961,8 @@
         },
         "enduranceFood": "SwallowsAgility"
       },
-      "dps": 100019.88190885984,
-      "totalDamage": 6001192.91453159,
+      "dps": 101580.498282715,
+      "totalDamage": 6094829.8969629,
       "hps": 0,
       "totalHealing": 0,
       "duration": 60
@@ -2991,8 +2991,8 @@
         },
         "enduranceFood": "SwallowsAgility"
       },
-      "dps": 91970.05357448217,
-      "totalDamage": 5518203.21446893,
+      "dps": 93350.20790541243,
+      "totalDamage": 5601012.474324746,
       "hps": 0,
       "totalHealing": 0,
       "duration": 60
@@ -3021,8 +3021,8 @@
         },
         "enduranceFood": "SwallowsAgility"
       },
-      "dps": 97209.54853325835,
-      "totalDamage": 5832572.911995501,
+      "dps": 98676.93704386735,
+      "totalDamage": 5920616.222632041,
       "hps": 0,
       "totalHealing": 0,
       "duration": 60
@@ -3051,8 +3051,8 @@
         },
         "enduranceFood": "SwallowsAgility"
       },
-      "dps": 91697.66870046573,
-      "totalDamage": 5501860.122027944,
+      "dps": 93119.12142714692,
+      "totalDamage": 5587147.285628815,
       "hps": 0,
       "totalHealing": 0,
       "duration": 60
@@ -3081,248 +3081,8 @@
         },
         "enduranceFood": "SwallowsAgility"
       },
-      "dps": 96906.6705166996,
-      "totalDamage": 5814400.231001976,
-      "hps": 0,
-      "totalHealing": 0,
-      "duration": 60
-    },
-    "bellstrikeUmbra/dummy-1-min-38-bb-dh-25ms/umbra-full-max-mystic/18": {
-      "fixture": {
-        "build": "umbra-full-max-mystic",
-        "rotation": "dummy-1-min-38-bb-dh-25ms",
-        "martialArts": ["strategicSword", "heavenquakerSpear"],
-        "breakthrough": "18",
-        "ping": 25,
-        "food": "SimmeringFishSlices",
-        "divinecraft": "Fire",
-        "script": "None",
-        "globalDebuffs": {
-          "bossTalent": 0,
-          "draught": "none",
-          "phantomChime": false,
-          "qiImbalance": false,
-          "soulShaken": false,
-          "vulnerable": false,
-          "fearfulBlade": false,
-          "qingyisCharm": "none",
-          "floatingGrace": "none",
-          "silkbindWings": "none"
-        },
-        "enduranceFood": "SwallowsAgility"
-      },
-      "dps": 96126.89604471419,
-      "totalDamage": 5767613.762682851,
-      "hps": 0,
-      "totalHealing": 0,
-      "duration": 60
-    },
-    "bellstrikeUmbra/dummy-1-min-38-bb-dh-25ms/umbra-full-max-mystic/19": {
-      "fixture": {
-        "build": "umbra-full-max-mystic",
-        "rotation": "dummy-1-min-38-bb-dh-25ms",
-        "martialArts": ["strategicSword", "heavenquakerSpear"],
-        "breakthrough": "19",
-        "ping": 25,
-        "food": "SimmeringFishSlices",
-        "divinecraft": "Fire",
-        "script": "None",
-        "globalDebuffs": {
-          "bossTalent": 0,
-          "draught": "none",
-          "phantomChime": false,
-          "qiImbalance": false,
-          "soulShaken": false,
-          "vulnerable": false,
-          "fearfulBlade": false,
-          "qingyisCharm": "none",
-          "floatingGrace": "none",
-          "silkbindWings": "none"
-        },
-        "enduranceFood": "SwallowsAgility"
-      },
-      "dps": 101552.03958283311,
-      "totalDamage": 6093122.374969986,
-      "hps": 0,
-      "totalHealing": 0,
-      "duration": 60
-    },
-    "bellstrikeUmbra/dummy-1-min-38-bb-dh-25ms/umbra-full/18": {
-      "fixture": {
-        "build": "umbra-full",
-        "rotation": "dummy-1-min-38-bb-dh-25ms",
-        "martialArts": ["strategicSword", "heavenquakerSpear"],
-        "breakthrough": "18",
-        "ping": 25,
-        "food": "SimmeringFishSlices",
-        "divinecraft": "Fire",
-        "script": "None",
-        "globalDebuffs": {
-          "bossTalent": 0,
-          "draught": "none",
-          "phantomChime": false,
-          "qiImbalance": false,
-          "soulShaken": false,
-          "vulnerable": false,
-          "fearfulBlade": false,
-          "qingyisCharm": "none",
-          "floatingGrace": "none",
-          "silkbindWings": "none"
-        },
-        "enduranceFood": "SwallowsAgility"
-      },
-      "dps": 95779.89057255887,
-      "totalDamage": 5746793.434353532,
-      "hps": 0,
-      "totalHealing": 0,
-      "duration": 60
-    },
-    "bellstrikeUmbra/dummy-1-min-38-bb-dh-25ms/umbra-full/19": {
-      "fixture": {
-        "build": "umbra-full",
-        "rotation": "dummy-1-min-38-bb-dh-25ms",
-        "martialArts": ["strategicSword", "heavenquakerSpear"],
-        "breakthrough": "19",
-        "ping": 25,
-        "food": "SimmeringFishSlices",
-        "divinecraft": "Fire",
-        "script": "None",
-        "globalDebuffs": {
-          "bossTalent": 0,
-          "draught": "none",
-          "phantomChime": false,
-          "qiImbalance": false,
-          "soulShaken": false,
-          "vulnerable": false,
-          "fearfulBlade": false,
-          "qingyisCharm": "none",
-          "floatingGrace": "none",
-          "silkbindWings": "none"
-        },
-        "enduranceFood": "SwallowsAgility"
-      },
-      "dps": 101136.8754870643,
-      "totalDamage": 6068212.529223858,
-      "hps": 0,
-      "totalHealing": 0,
-      "duration": 60
-    },
-    "bellstrikeUmbra/dummy-1-min-38-bb-dh-25ms/umbra-fully-relayed-max-mystic/18": {
-      "fixture": {
-        "build": "umbra-fully-relayed-max-mystic",
-        "rotation": "dummy-1-min-38-bb-dh-25ms",
-        "martialArts": ["strategicSword", "heavenquakerSpear"],
-        "breakthrough": "18",
-        "ping": 25,
-        "food": "SimmeringFishSlices",
-        "divinecraft": "Fire",
-        "script": "None",
-        "globalDebuffs": {
-          "bossTalent": 0,
-          "draught": "none",
-          "phantomChime": false,
-          "qiImbalance": false,
-          "soulShaken": false,
-          "vulnerable": false,
-          "fearfulBlade": false,
-          "qingyisCharm": "none",
-          "floatingGrace": "none",
-          "silkbindWings": "none"
-        },
-        "enduranceFood": "SwallowsAgility"
-      },
-      "dps": 92965.70665468022,
-      "totalDamage": 5577942.3992808135,
-      "hps": 0,
-      "totalHealing": 0,
-      "duration": 60
-    },
-    "bellstrikeUmbra/dummy-1-min-38-bb-dh-25ms/umbra-fully-relayed-max-mystic/19": {
-      "fixture": {
-        "build": "umbra-fully-relayed-max-mystic",
-        "rotation": "dummy-1-min-38-bb-dh-25ms",
-        "martialArts": ["strategicSword", "heavenquakerSpear"],
-        "breakthrough": "19",
-        "ping": 25,
-        "food": "SimmeringFishSlices",
-        "divinecraft": "Fire",
-        "script": "None",
-        "globalDebuffs": {
-          "bossTalent": 0,
-          "draught": "none",
-          "phantomChime": false,
-          "qiImbalance": false,
-          "soulShaken": false,
-          "vulnerable": false,
-          "fearfulBlade": false,
-          "qingyisCharm": "none",
-          "floatingGrace": "none",
-          "silkbindWings": "none"
-        },
-        "enduranceFood": "SwallowsAgility"
-      },
-      "dps": 98268.1481578806,
-      "totalDamage": 5896088.889472836,
-      "hps": 0,
-      "totalHealing": 0,
-      "duration": 60
-    },
-    "bellstrikeUmbra/dummy-1-min-38-bb-dh-25ms/umbra-fully-relayed/18": {
-      "fixture": {
-        "build": "umbra-fully-relayed",
-        "rotation": "dummy-1-min-38-bb-dh-25ms",
-        "martialArts": ["strategicSword", "heavenquakerSpear"],
-        "breakthrough": "18",
-        "ping": 25,
-        "food": "SimmeringFishSlices",
-        "divinecraft": "Fire",
-        "script": "None",
-        "globalDebuffs": {
-          "bossTalent": 0,
-          "draught": "none",
-          "phantomChime": false,
-          "qiImbalance": false,
-          "soulShaken": false,
-          "vulnerable": false,
-          "fearfulBlade": false,
-          "qingyisCharm": "none",
-          "floatingGrace": "none",
-          "silkbindWings": "none"
-        },
-        "enduranceFood": "SwallowsAgility"
-      },
-      "dps": 92713.21030936517,
-      "totalDamage": 5562792.61856191,
-      "hps": 0,
-      "totalHealing": 0,
-      "duration": 60
-    },
-    "bellstrikeUmbra/dummy-1-min-38-bb-dh-25ms/umbra-fully-relayed/19": {
-      "fixture": {
-        "build": "umbra-fully-relayed",
-        "rotation": "dummy-1-min-38-bb-dh-25ms",
-        "martialArts": ["strategicSword", "heavenquakerSpear"],
-        "breakthrough": "19",
-        "ping": 25,
-        "food": "SimmeringFishSlices",
-        "divinecraft": "Fire",
-        "script": "None",
-        "globalDebuffs": {
-          "bossTalent": 0,
-          "draught": "none",
-          "phantomChime": false,
-          "qiImbalance": false,
-          "soulShaken": false,
-          "vulnerable": false,
-          "fearfulBlade": false,
-          "qingyisCharm": "none",
-          "floatingGrace": "none",
-          "silkbindWings": "none"
-        },
-        "enduranceFood": "SwallowsAgility"
-      },
-      "dps": 97986.1564292976,
-      "totalDamage": 5879169.385757856,
+      "dps": 98417.49314504153,
+      "totalDamage": 5905049.5887024915,
       "hps": 0,
       "totalHealing": 0,
       "duration": 60
@@ -3351,8 +3111,8 @@
         },
         "enduranceFood": "SwallowsAgility"
       },
-      "dps": 92474.51858646456,
-      "totalDamage": 5548471.115187874,
+      "dps": 89825.79295000962,
+      "totalDamage": 5389547.577000577,
       "hps": 0,
       "totalHealing": 0,
       "duration": 60
@@ -3381,8 +3141,8 @@
         },
         "enduranceFood": "SwallowsAgility"
       },
-      "dps": 97736.45331113451,
-      "totalDamage": 5864187.19866807,
+      "dps": 94945.46721183896,
+      "totalDamage": 5696728.032710337,
       "hps": 0,
       "totalHealing": 0,
       "duration": 60
@@ -3411,8 +3171,8 @@
         },
         "enduranceFood": "SwallowsAgility"
       },
-      "dps": 93036.6021872835,
-      "totalDamage": 5582196.13123701,
+      "dps": 90606.00691545996,
+      "totalDamage": 5436360.414927598,
       "hps": 0,
       "totalHealing": 0,
       "duration": 60
@@ -3441,8 +3201,8 @@
         },
         "enduranceFood": "SwallowsAgility"
       },
-      "dps": 98277.83069725093,
-      "totalDamage": 5896669.8418350555,
+      "dps": 95717.60292174939,
+      "totalDamage": 5743056.175304963,
       "hps": 0,
       "totalHealing": 0,
       "duration": 60
@@ -3471,8 +3231,8 @@
         },
         "enduranceFood": "SwallowsAgility"
       },
-      "dps": 89344.35874720648,
-      "totalDamage": 5360661.524832389,
+      "dps": 86765.12579226655,
+      "totalDamage": 5205907.547535993,
       "hps": 0,
       "totalHealing": 0,
       "duration": 60
@@ -3501,8 +3261,8 @@
         },
         "enduranceFood": "SwallowsAgility"
       },
-      "dps": 94482.33043805519,
-      "totalDamage": 5668939.8262833115,
+      "dps": 91763.10009624992,
+      "totalDamage": 5505786.005774995,
       "hps": 0,
       "totalHealing": 0,
       "duration": 60
@@ -3531,8 +3291,8 @@
         },
         "enduranceFood": "SwallowsAgility"
       },
-      "dps": 90031.46534529881,
-      "totalDamage": 5401887.920717929,
+      "dps": 87672.62739097817,
+      "totalDamage": 5260357.6434586905,
       "hps": 0,
       "totalHealing": 0,
       "duration": 60
@@ -3561,248 +3321,8 @@
         },
         "enduranceFood": "SwallowsAgility"
       },
-      "dps": 95188.8415288466,
-      "totalDamage": 5711330.491730796,
-      "hps": 0,
-      "totalHealing": 0,
-      "duration": 60
-    },
-    "bellstrikeUmbra/dummy-1-min-42-bb-20ms/umbra-full-max-mystic/18": {
-      "fixture": {
-        "build": "umbra-full-max-mystic",
-        "rotation": "dummy-1-min-42-bb-20ms",
-        "martialArts": ["strategicSword", "heavenquakerSpear"],
-        "breakthrough": "18",
-        "ping": 20,
-        "food": "SimmeringFishSlices",
-        "divinecraft": "Fire",
-        "script": "None",
-        "globalDebuffs": {
-          "bossTalent": 0,
-          "draught": "none",
-          "phantomChime": false,
-          "qiImbalance": false,
-          "soulShaken": false,
-          "vulnerable": false,
-          "fearfulBlade": false,
-          "qingyisCharm": "none",
-          "floatingGrace": "none",
-          "silkbindWings": "none"
-        },
-        "enduranceFood": "SwallowsAgility"
-      },
-      "dps": 93466.96340086231,
-      "totalDamage": 5608017.804051738,
-      "hps": 0,
-      "totalHealing": 0,
-      "duration": 60
-    },
-    "bellstrikeUmbra/dummy-1-min-42-bb-20ms/umbra-full-max-mystic/19": {
-      "fixture": {
-        "build": "umbra-full-max-mystic",
-        "rotation": "dummy-1-min-42-bb-20ms",
-        "martialArts": ["strategicSword", "heavenquakerSpear"],
-        "breakthrough": "19",
-        "ping": 20,
-        "food": "SimmeringFishSlices",
-        "divinecraft": "Fire",
-        "script": "None",
-        "globalDebuffs": {
-          "bossTalent": 0,
-          "draught": "none",
-          "phantomChime": false,
-          "qiImbalance": false,
-          "soulShaken": false,
-          "vulnerable": false,
-          "fearfulBlade": false,
-          "qingyisCharm": "none",
-          "floatingGrace": "none",
-          "silkbindWings": "none"
-        },
-        "enduranceFood": "SwallowsAgility"
-      },
-      "dps": 98790.17503440176,
-      "totalDamage": 5927410.502064106,
-      "hps": 0,
-      "totalHealing": 0,
-      "duration": 60
-    },
-    "bellstrikeUmbra/dummy-1-min-42-bb-20ms/umbra-full/18": {
-      "fixture": {
-        "build": "umbra-full",
-        "rotation": "dummy-1-min-42-bb-20ms",
-        "martialArts": ["strategicSword", "heavenquakerSpear"],
-        "breakthrough": "18",
-        "ping": 20,
-        "food": "SimmeringFishSlices",
-        "divinecraft": "Fire",
-        "script": "None",
-        "globalDebuffs": {
-          "bossTalent": 0,
-          "draught": "none",
-          "phantomChime": false,
-          "qiImbalance": false,
-          "soulShaken": false,
-          "vulnerable": false,
-          "fearfulBlade": false,
-          "qingyisCharm": "none",
-          "floatingGrace": "none",
-          "silkbindWings": "none"
-        },
-        "enduranceFood": "SwallowsAgility"
-      },
-      "dps": 94043.69073654343,
-      "totalDamage": 5642621.444192606,
-      "hps": 0,
-      "totalHealing": 0,
-      "duration": 60
-    },
-    "bellstrikeUmbra/dummy-1-min-42-bb-20ms/umbra-full/19": {
-      "fixture": {
-        "build": "umbra-full",
-        "rotation": "dummy-1-min-42-bb-20ms",
-        "martialArts": ["strategicSword", "heavenquakerSpear"],
-        "breakthrough": "19",
-        "ping": 20,
-        "food": "SimmeringFishSlices",
-        "divinecraft": "Fire",
-        "script": "None",
-        "globalDebuffs": {
-          "bossTalent": 0,
-          "draught": "none",
-          "phantomChime": false,
-          "qiImbalance": false,
-          "soulShaken": false,
-          "vulnerable": false,
-          "fearfulBlade": false,
-          "qingyisCharm": "none",
-          "floatingGrace": "none",
-          "silkbindWings": "none"
-        },
-        "enduranceFood": "SwallowsAgility"
-      },
-      "dps": 99346.52668822596,
-      "totalDamage": 5960791.601293557,
-      "hps": 0,
-      "totalHealing": 0,
-      "duration": 60
-    },
-    "bellstrikeUmbra/dummy-1-min-42-bb-20ms/umbra-fully-relayed-max-mystic/18": {
-      "fixture": {
-        "build": "umbra-fully-relayed-max-mystic",
-        "rotation": "dummy-1-min-42-bb-20ms",
-        "martialArts": ["strategicSword", "heavenquakerSpear"],
-        "breakthrough": "18",
-        "ping": 20,
-        "food": "SimmeringFishSlices",
-        "divinecraft": "Fire",
-        "script": "None",
-        "globalDebuffs": {
-          "bossTalent": 0,
-          "draught": "none",
-          "phantomChime": false,
-          "qiImbalance": false,
-          "soulShaken": false,
-          "vulnerable": false,
-          "fearfulBlade": false,
-          "qingyisCharm": "none",
-          "floatingGrace": "none",
-          "silkbindWings": "none"
-        },
-        "enduranceFood": "SwallowsAgility"
-      },
-      "dps": 90298.45055927029,
-      "totalDamage": 5417907.033556217,
-      "hps": 0,
-      "totalHealing": 0,
-      "duration": 60
-    },
-    "bellstrikeUmbra/dummy-1-min-42-bb-20ms/umbra-fully-relayed-max-mystic/19": {
-      "fixture": {
-        "build": "umbra-fully-relayed-max-mystic",
-        "rotation": "dummy-1-min-42-bb-20ms",
-        "martialArts": ["strategicSword", "heavenquakerSpear"],
-        "breakthrough": "19",
-        "ping": 20,
-        "food": "SimmeringFishSlices",
-        "divinecraft": "Fire",
-        "script": "None",
-        "globalDebuffs": {
-          "bossTalent": 0,
-          "draught": "none",
-          "phantomChime": false,
-          "qiImbalance": false,
-          "soulShaken": false,
-          "vulnerable": false,
-          "fearfulBlade": false,
-          "qingyisCharm": "none",
-          "floatingGrace": "none",
-          "silkbindWings": "none"
-        },
-        "enduranceFood": "SwallowsAgility"
-      },
-      "dps": 95495.90383536454,
-      "totalDamage": 5729754.230121872,
-      "hps": 0,
-      "totalHealing": 0,
-      "duration": 60
-    },
-    "bellstrikeUmbra/dummy-1-min-42-bb-20ms/umbra-fully-relayed/18": {
-      "fixture": {
-        "build": "umbra-fully-relayed",
-        "rotation": "dummy-1-min-42-bb-20ms",
-        "martialArts": ["strategicSword", "heavenquakerSpear"],
-        "breakthrough": "18",
-        "ping": 20,
-        "food": "SimmeringFishSlices",
-        "divinecraft": "Fire",
-        "script": "None",
-        "globalDebuffs": {
-          "bossTalent": 0,
-          "draught": "none",
-          "phantomChime": false,
-          "qiImbalance": false,
-          "soulShaken": false,
-          "vulnerable": false,
-          "fearfulBlade": false,
-          "qingyisCharm": "none",
-          "floatingGrace": "none",
-          "silkbindWings": "none"
-        },
-        "enduranceFood": "SwallowsAgility"
-      },
-      "dps": 91003.94763315064,
-      "totalDamage": 5460236.857989038,
-      "hps": 0,
-      "totalHealing": 0,
-      "duration": 60
-    },
-    "bellstrikeUmbra/dummy-1-min-42-bb-20ms/umbra-fully-relayed/19": {
-      "fixture": {
-        "build": "umbra-fully-relayed",
-        "rotation": "dummy-1-min-42-bb-20ms",
-        "martialArts": ["strategicSword", "heavenquakerSpear"],
-        "breakthrough": "19",
-        "ping": 20,
-        "food": "SimmeringFishSlices",
-        "divinecraft": "Fire",
-        "script": "None",
-        "globalDebuffs": {
-          "bossTalent": 0,
-          "draught": "none",
-          "phantomChime": false,
-          "qiImbalance": false,
-          "soulShaken": false,
-          "vulnerable": false,
-          "fearfulBlade": false,
-          "qingyisCharm": "none",
-          "floatingGrace": "none",
-          "silkbindWings": "none"
-        },
-        "enduranceFood": "SwallowsAgility"
-      },
-      "dps": 96221.73496406307,
-      "totalDamage": 5773304.097843784,
+      "dps": 92702.10554641316,
+      "totalDamage": 5562126.33278479,
       "hps": 0,
       "totalHealing": 0,
       "duration": 60
