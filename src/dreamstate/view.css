@@ -249,7 +249,7 @@
 
 /* In-game roll colours: gold, purple, blue, green (see rollQuality.ts for the cut-offs). */
 .ds-q-gold {
-  --q: light-dark(#9a6a00, #e8b64c);
+  --q: light-dark(#a07a2e, #d6ad62);
 }
 
 .ds-q-purple {
@@ -264,8 +264,10 @@
   --q: light-dark(#2f7d32, #6cc06c);
 }
 
+/* Bars are softened (Pavle: "the yellow here is too intense"): a calmer gold and part-transparent fills,
+   so a card full of best rolls doesn't read as solid yellow. Numbers and labels keep the full colour. */
 .ds-meter[class*="ds-q-"] > i {
-  background: var(--q);
+  background: color-mix(in srgb, var(--q) 62%, transparent);
 }
 
 .ds-grade[class*="ds-q-"] {
@@ -309,6 +311,7 @@
 
 .ds-line .ds-meter {
   grid-column: 1 / -1;
+  height: 0.25rem;
 }
 
 .ds-dpsrow {
@@ -359,7 +362,7 @@
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: var(--primary);
+  background: color-mix(in srgb, var(--primary) 70%, transparent);
   transition: width 0.4s;
 }
 
