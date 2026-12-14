@@ -881,6 +881,7 @@ function Workspace({
         </div>
         {activeTab === "main" ? (
           <StatsTab
+            preview={combatDefinitionsFor(previewId)}
             character={character}
             pathId={pathId}
             statOverrides={statOverrides}

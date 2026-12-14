@@ -50,16 +50,8 @@ Forsaken Fame's `JadebreakProjectile` tag. Its raw filter is 1005, unlike the
 1006 filter used by Combo and Umbrella's critical-damage talent. Do not grant
 FF those latter bonuses when applying the resistance ignore.
 
-Strength's ordinary Mixed and Mixed Double Stab presets exhaust on the third
-Mo charged strike of round two. Their break times differ: about 32.169 and
-33.791 seconds respectively at 40 ms ping. Their other authored Qi markers
-remain aligned. Ordinary Mixed places Mo QQ before its first Tab/VC/LC/VC
-filler, then uses Leaping Toad/Deflect/Bursting Nine before round two. It
-ends Tab/VC/Mo QQ so the final linked VC hit lands inside the minute. Double
-Stab retains the Heng Q immediately before its late Heng Special and places
-its second Flute after two charged casts. Its first filler is Tab/VC/LC/VC,
-Toad/Deflect/Bursting Nine; it ends Tab/VC/LC. At 40 ms ping, the last direct
-hit lands at about 59.851 seconds in Mixed Full Min at Solo 18 or 19.
+Each Strength Stab consumes one slide's finisher. Fleeting Trace can upgrade
+a pending Slash to Stab. Prep slides do not supply a second slide on hit.
 
 | Information                                           | Location                         |
 | ----------------------------------------------------- | -------------------------------- |
@@ -184,31 +176,57 @@ attunements remain unchanged.
 
 The Draught gear presets target at least 99% effective Precision after enemy Judgement Resistance. The ordinary fully relayed builds target 79–80% effective Critical Rate. The BP Min and Max builds target approximately 76.24% because direct critical chance also contributes to the critical outcome after affinity. BP gear tuning replaces whole Critical rolls and preserves the existing Agility, Power, and physical attack rolls. At BT18 this yields 74.44% and 76.91% effective crit on fully relayed Min and Max, and 77.26% and 76.71% on full Min and Max. Each affix uses its tier maximum, multiplied by 94% on relayed gear. Tier 96 is tuned at BT17 and tier 100 at BT18. BT19 shares tier 100 and grants additional crit through level stats and talents.
 
+### CN 2026-12-11 preview
+
+The selectable overlay in `data/preview/cn-2026-12-11/` follows Aurore虎胜’s translated December 11 notes. Current keeps its original records. The simulator retains existing values where the notes give no amount.
+
+- Dummies no longer return Vitality on taking damage. Boss targets retain the incoming hit rule. Bitter Seasons rolls 30% on outgoing direct hits from T3 and keeps 10% on incoming hits. At T6 five stacks reduce all four attribute resistances by 10 alongside Physical Resistance.
+- Wolfchaser's Art T4 uses the existing Sweep All High Bleed trigger, its 12-second cooldown and its 20 Endurance refund. During Exhausted it also refreshes Empowered River Flow and reapplies Soul-Shaken. The same burst only refunds Endurance once.
+- Bolt already models 15 seconds of Lethal and two seconds of Spring Might extension at Fuliang T3. Spring Might retains the [Global channel values](bolt-combat-audit.md) of 8% Physical and Bellstrike damage, rising to 14% for Fuliang T3 Hush and Calm hits. All attackers also gain 6% on all damage settlements, including replays, while Spring Might is active. This interpretation follows the translated party-wide wording. The preview’s Spring Might global option models an ally maintaining the shared 6% at full uptime. Local applications replace it until expiry and add the caster-only channel bonuses. Frostgleam grants 8% Affinity damage to Varied Combos.
+- Spring Sorrow's T6 refund of 25 Blossoms and five seconds of cooldown no longer requires Combo. Actions marked `requiresHit` are skipped on an explicit miss. Star Reacher keeps its target debuff gate and low-HP leech while granting damage at any HP.
+- Dawnsun grants Radiant at melody selection. Jadebreaker and Toneflux retain Rustling and accept it for Harmony Song enhancements. All three receive 45% base damage. Rustling uses the current 3% standalone and 6% paired values for all attack types. Zephyr Whispers T6 adds another 6%.
+- Art of Resistance T6 adds ten points to T3's five for 15% while shielded. Hardened Foe gives 15% after the shield breaks.
+- Vendetta durations become 20 and 25 seconds. Breaking Point’s Disintegration grants 3 Physical and Bamboocut Penetration and 3% Critical damage per stack. At T6 a Light hit outside Exhausted extends it once per second. `maxExtension` caps the **total time added** to one application at ten seconds. A fresh application resets that counter. `maxRemaining` still limits time remaining from an individual extension.
+- Phantom Rally T3 keeps the conversion damage and skips stack consumption when local Phantom Chime overlaps a globally supplied copy. The `multipleSources` requirement checks the local debuff's external fallback. The simulator has no separate party actor timelines. Soulbreak gives the applier 10% and Starweave no longer loses stacks on taking damage.
+- Wicked Defiance primes the next Vile Condemned hit for 10% extra damage. Soaring High uses Physical and Bamboocut damage bonuses. Wildstride applies 25% to recorded damage and Qi. Eonpour T6 grants 25% ordinary and 35% Deepdaze base damage, leaving T3 unchanged.
+
+#### Deferred CN details
+
+- Training dummy recovery lockout, Vitality per second and Deflect amount are unspecified.
+- Sword Morph's separate cooldown and stack cap are unknown. The simulator has no charge or swap input buffer. The same limitation applies to Jade input buffering.
+- Trialedge VC speed, proportional damage scaling and damage reduction need numerical values. The simulator models the active character's damage and cannot report actual party-wide gain.
+- The exhausted Spring Sorrow talent needs a Blossom amount. The multiplayer charge refund needs a low-Qi threshold and cooldown. Soulshade's Vitality refund needs an amount per recipient.
+- Harmony Song's two offensive melodies and the drum talent need their new bonus values. The revised Rustling ratios are unknown. Dawnsun models the caster’s Radiant effect only.
+- Bone Corrosion's new duration and Wicked Defiance's increased Heaven’s Will amount are unknown. Riptide Reflex needs the missing Bone Grinding starting duration and Control skill list before the 20% Martial Art bonus, T6 Light bonus and extension can be simulated.
+
 ### Strength mixed preset fillers
 
-The ordinary Mixed, Double Stab, and Infinite Vitality one-minute presets retain
+The Mixed IV one-minute preset retains
 fifteen Burning Heart charged casts. Snowbreak Spring (VC) is enabled by
 Snowparting Conversion (Tab), Grave Frost (LC), or a successful Deflect with
-Frost-Clad Night. Tab and Grave Frost require T3. The native readiness buff
+Frost-Clad Night. Tab and Grave Frost require T3 in Current. The CN 2026-12-11 preview unlocks both at T1 and moves the Iron Guard soldier follow-ups for Stab and Snowbreak Spring to T0. Steadfast Devotion T1 adds 10% base damage to all Anxi Soldier hits in PvE. Cleftpeak lasts eight seconds and adds 1.2% HP damage per stack, plus 10% for eligible hits at five stacks. The native readiness buff
 lasts three seconds from application. Intervening Fleeting Trace or General's
 Bane: Stab can fit within the window.
 Do not restrict rotation searches to immediately adjacent Tab/VC or LC/VC pairs.
 Tab must immediately follow a Mo Blade ability.
 
-Ordinary Mixed uses Leaping Toad/Deflect followed by seven-arrow Bursting Nine
-2 Shots before the second-round Snowparting Q, and omits the former final
-Bursting Nine. Double Stab retains its first filler LC/VC pair before Leaping
-Toad/Deflect and seven-arrow Bursting Nine 2 Shots. Infinite Vitality retains
-Mo QQ/Tab and replaces the following VC/LC/VC with Leaping Toad/Deflect followed
-by seven-arrow Bursting Nine 2 Shots. Existing charge movement
-attachments and Qi anchors remain attached to their original surviving skills.
-Ordinary Mixed exhausts on its third second-round charged strike at about
-32.169 seconds. Double Stab exhausts on its third second-round charged strike
-at about 33.791 seconds; their other authored Qi markers remain aligned.
-All fourteen hits of Ordinary Mixed's earlier Bursting Nine land under Iron
-Guard in the Mixed Full Min baseline.
-Ordinary Mixed ends with Snowparting Conversion, Snowbreak Spring (VC), and Mo
-QQ in that order so the final Anxi Soldier VC follow-up lands before 60 seconds.
+Pure Mhysa waits 0.7s before the second round's Conversion so waiting for
+Fleeting Trace to recover does not consume the VC window.
+
+Mixed Mhysa and Pure Dummy 1 Min IV reserve the first Heng Q for combat.
+Their prep waits preserve the former slide duration plus one input at
+20 ms and 40 ms respectively. Mixed Mhysa shortens the wait after Deflect
+by 50 ms because Deflect now runs on Mo before switching to Heng.
+
+Calibrate the one-minute IV presets using BT19 Fully Relayed Min of the matching
+build, preset ping, Simmering Fish Slices and default global debuffs. Use
+Fire-Poison and Wraithstrike for Mixed IV and Fire with no script for Pure IV.
+Record each cycle through 99.99%, 59.99%, 39.99%, 29.99% and zero,
+including partial cycles after recovery. Mixed IV breaks at 26.421503s on
+the second hit of the fifth Burning Heart. Attach the break to that hit.
+Timed crossings follow the triggering damage by 1 ms.
+The five-minute Mhysa presets preserve their supplied one-break encounter
+and interpolate the other thresholds as described in [system architecture](system-architecture.md).
 
 ### Export interpretation
 
@@ -354,6 +372,7 @@ Deflect variants ignore ping.
 #### Rotation combo eligibility
 
 `data/skill-combo.json` defines the follow-ups admitted by a source cast.
+The source skill's optional `comboGrantRequirement` gates all of its grants before their individual requirements are checked. This lets previews change a tier unlock while sharing timing and cooldown rules.
 Each group lists the skills that consume its readiness. A grant can restrict
 the choice to a subset of those skills. `from`, `opens`, and `until` are
 source-local timing markers adjusted by the cast's modifiers. When a buff grants
@@ -365,6 +384,20 @@ consumption. A grant can clear that delay, grant multiple uses, or carry a
 separate cooldown on reapplication. Ordinary successive attack groups
 clear on the next input, with explicit preservation rules such as the three
 seconds from an interrupted attack's end for Infernal Twinblades Dodge.
+
+For General's Bane, `from: "hit"` selects at the resolved damage action
+(0.526s for Q and 0.611s for Q2 before modifiers). A completed explicit miss
+uses `from: "miss"` at cast end as a proxy for HitOver cue 129. Its live
+arrival time is unknown. An interrupted miss supplies no callback. Distance
+alone does not establish a miss. Q's miss grants Q2 (200141). A Q hit or
+either Q2 outcome selects Stab (200143) with Inner Passion (200139), otherwise
+Slash (200142). Only the player's slide can issue this one-use choice.
+The Global General's Bane route audit and Sensor33 describe the initial choice.
+In-game testing also confirms that applying Inner Passion upgrades a pending
+Slash to Stab and losing Passion leaves Stab available. `upgradesOnBuff`
+replaces the indicated choice in an open window on self-buff application.
+It preserves the original four-second deadline and remaining use. It cannot
+upgrade a missed first slide's Q2 or reopen a spent or expired finisher.
 
 Grant conditions and cast requirements use the shared combat requirement
 evaluator. Known delayed inputs are checked at the worker's resolved start
@@ -428,7 +461,14 @@ before a different cast is selected.
 A point can supply `description` when
 counting direct actions would give the wrong label. A `skillShortName`
 description uses the localized short name of its referenced component, such as
-Drunken Poet's Drink. The cast-time column shows
+Drunken Poet's Drink. Drink completes at 0.626s without a follow-up and skips all strikes.
+Instant Drink uses the zero-second route and requires an interrupt.
+Global Normal and Grey 2300045 use priority 2, with codes 1/2/3 for higher
+priority and code 3 for both equal/lower branches. Timeline 28 enters MOVEPRE
+at 0.505s and POST at 0.626s. Deflect (7) can interrupt at startup. General's
+Bane 20801101–4, Flute 2300075 and Avalanche 20401103 (all 2) cannot.
+An invalid cut retains its authored selection for correction and resolves
+the `recoverySkill` component alone, including its ordinary Turnaround timing. The cast-time column shows
 the resolved duration after combat requirements, speed and input latency.
 Use `atEnd` for cleanup that moves to the interrupt, `retain` for scheduled
 effects that continue after it, and `omit` for actions removed at the boundary.
@@ -2968,8 +3008,9 @@ coefficients and other balance changes are not inferred from these changes.
 
 ### Global 2.4 Strength rotation
 
-Global 2.4 replaces Mixed Dummy 1 Min with the user-provided Infinite Vitality
-sequence, including a manual switch to Mo before Dragon's Breath. The bundled
+Mixed Dummy 1 Min IV selects the first and third Stabs on slide contact.
+Fleeting Trace upgrades the second and fourth pending Slashes to Stabs.
+The first Dragon's Breath follows Fleeting Trace on Heng. The bundled
 Double Stab, old Mixed Infinite Vitality and Mixed Smolder Poet presets are retired;
 saved custom rotations are preserved. The replacement
 rotation still uses the sixth Fleeting Trace hit as its battle anchor and a
@@ -3109,10 +3150,9 @@ conditions. Retain existing recovery and reset rules unless the corresponding
 talent, buff or action establishes a change. The following mappings require
 separate review.
 
-- General's Bane 20801101 exports one use at 12s, and 20801102–4 each
-  export one at 2s. The simulator has a tested two-use 12s window for the
-  two slide animations and separate two-use windows for Slash and Stab.
-  The animation alone does not establish which slide slot was consumed.
+- General's Bane 20801101 has one use every 12s. The miss follow-up,
+  Slash and Stab (20801102–4) each have a separate 2s cooldown.
+  Q2 requires a miss and cannot substitute for another opener.
 - Mo QQ keeps the saved `PhalanxbaneQ` ID. The parent is Soul Burning
   (20402101, priority 2, 15s cooldown). Only segment 0, Total Annihilation
   (20402103), has priority 3. Its 0.2s cooldown is local to the follow-up.
@@ -3277,6 +3317,11 @@ holds Defense through the attack pairs at 5.5, 17.5, 29.5, 41.5 and 53.5s
 and uses Perfect Dodge for the 23.5s pair. Avalanche leads directly into
 Stonebreaker Cleave without an intervening Deflect. Mountain Shaker enables
 the additional Cleaves during Exhausted. The last Avalanche leads to Yaksha Rush.
+
+Deflect cancels the second Drink immediately, replacing the 0.16s wait.
+The 41.5s pair needs a 0.2s Defense. For the 53.5s pair, cancel Cleave
+on its first hit and hold Defense for 0.413s. Giving up that Quake keeps
+the second break and Yaksha Rush on schedule.
 
 Calibrate with BT19 Might Fully Relayed Max, Simmering Fish Slices,
 Wraithstrike, Fire-Poison and default global debuffs. Record 99.99%, 59.99%,

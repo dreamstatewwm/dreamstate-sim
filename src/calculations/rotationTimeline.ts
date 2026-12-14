@@ -28,6 +28,7 @@ import {
   normalizePing,
   resolveTargetCategory,
   type TargetAttackPattern,
+  type TargetCategory,
   type TargetType,
 } from "./combatDefaults"
 import type { RotationHitModifier } from "./damage"
@@ -42,7 +43,7 @@ import {
   type MaxStackAction,
 } from "./outcomeTriggeredBuffs"
 import { regenerateResource, resourceRegenerationDelay, type ResourceRegenerationBonus } from "./resourceRegeneration"
-import { createRotationCombos, hasComboRule } from "./rotationCombos"
+import { createRotationCombos, grantsOnHit, hasComboRule } from "./rotationCombos"
 import { requirementIsUnconditional } from "./statEffects"
 import {
   trackedEffectMetadata,
@@ -318,6 +319,7 @@ export type TrackedEffect = {
   persistent?: boolean
   /** Externally maintained effect that yields to a rotation application. */
   isGlobalFallback?: boolean
+  extensionSeconds?: number
   globalFallback?: TrackedEffect
   sourceRowId?: string
   collectBoostDamage?: string
@@ -784,6 +786,7 @@ export type TimelineActionResolverFactory = (
 }
 
 export type ResourceEventRule = {
+  targetType?: TargetCategory
   event: "damage" | "takeDamage"
   resource: string
   amount: number | SwitchValue
@@ -1263,6 +1266,8 @@ export function requirementsPass(
         return skillTags.includes(value)
       case "equippedMartialArt":
         return weapons.includes(value as WeaponId)
+      case "multipleSources":
+        return Boolean(debuffs.get(value)?.globalFallback)
       case "currentMartialArt":
         return state.currentMartialArt === value
       case "currentWeapon":
@@ -1420,18 +1425,22 @@ function extendTrackedEffect(
   duration: number,
   time: number,
   maxRemaining?: number,
+  maxExtension?: number,
 ) {
-  return mapTrackedEffects(effects, effect =>
-    effect.name !== name || effect.expiresAt === undefined || effect.expiresAt <= time
-      ? effect
-      : {
-          ...effect,
-          expiresAt: Math.max(
-            effect.expiresAt,
-            Math.min(effect.expiresAt + duration, time + (maxRemaining ?? Infinity)),
-          ),
-        },
-  )
+  return mapTrackedEffects(effects, effect => {
+    if (effect.name !== name || effect.expiresAt === undefined || effect.expiresAt <= time) return effect
+    const extended = effect.extensionSeconds ?? 0
+    const available = maxExtension === undefined ? duration : Math.min(duration, maxExtension - extended)
+    const expiresAt = Math.max(
+      effect.expiresAt,
+      Math.min(effect.expiresAt + available, time + (maxRemaining ?? Infinity)),
+    )
+    return {
+      ...effect,
+      expiresAt,
+      ...(maxExtension !== undefined ? { extensionSeconds: extended + (expiresAt - effect.expiresAt) } : {}),
+    }
+  })
 }
 
 function consumeTrackedEffect(effects: EffectState, name: string, stack: number | "all" | undefined) {
@@ -1470,6 +1479,7 @@ function resolveCastModifierEffect(effect: EditableObject, buffs: EffectState, d
 }
 
 function authoredHitOverride(action: EditableObject, hitModifier: RotationHitModifier | undefined) {
+  if (hitModifier === "miss" && action.requiresHit === true) return { type: "inactive" }
   if (!hitModifier || (action.type !== "damage" && action.type !== "heal")) return {}
   if (action.type === "heal" && hitModifier === "affinity") return {}
   return hitModifier === "miss" ? { type: "inactive" } : { hitModifier }
@@ -2238,6 +2248,7 @@ export function buildRotationTimeline(
   const regenSuppressedUntil = new Map<string, number>()
   const resourceEventParameters = Object.fromEntries([...innerWayConditions].map(condition => [condition, true]))
   const resourceEventRules = (input.resourceEvents ?? [])
+    .filter(rule => !rule.targetType || rule.targetType === resolveTargetCategory(rotation))
     .map(rule =>
       Object.assign({}, rule, {
         amount:
@@ -3444,7 +3455,11 @@ export function buildRotationTimeline(
   const editorInterruptPoints = input.collectInterruptTimes
     ? new Map<string, readonly SkillInterruptPoint[]>()
     : undefined
-  const combos = input.collectInterruptTimes ? createRotationCombos(input.skills) : undefined
+  const combos =
+    input.collectInterruptTimes ||
+    input.rotation.steps.some(step => step.type === "skill" && step.skill && hasComboRule(step.skill))
+      ? createRotationCombos(input.skills)
+      : undefined
   const comboId = (row: TimelineRow) => {
     const resolved = row.step.skill
     if (!resolved || hasComboRule(resolved)) return resolved
@@ -3457,6 +3472,17 @@ export function buildRotationTimeline(
     const state = { ...requirementState(), currentTime: time }
     return (requirement: unknown) =>
       requirementsPass(requirement, activeBuffs, activeDebuffs, [], innerWayConditions, weapons, resources, state)
+  }
+  const grantComboEvent = (id: string, time: number, phase: "hit" | "miss" | "end", missed = phase === "miss") => {
+    combos?.grant(
+      id,
+      time,
+      () => time,
+      offset => offset,
+      comboRequirements(time),
+      missed,
+      phase,
+    )
   }
   const recordInterruptTimes = (
     row: TimelineRow,
@@ -4034,16 +4060,12 @@ export function buildRotationTimeline(
       timelineEndTime = event.time
       if (combos && !event.row.skipped && !event.row.invalidCombo) {
         const id = comboId(event.row)
-        if (id && hasComboRule(id))
-          combos.grant(
-            id,
-            event.time,
-            () => event.time,
-            offset => offset,
-            comboRequirements(event.time),
-            event.row.step.type === "skill" && event.row.step.hitModifier === "miss",
-            true,
-          )
+        if (id && hasComboRule(id)) {
+          const step = event.row.step
+          const missed = step.type === "skill" && step.hitModifier === "miss"
+          if (missed && step.interruptAt === undefined) grantComboEvent(id, event.time, "miss")
+          grantComboEvent(id, event.time, "end", missed)
+        }
       }
       if (!startNextOrdered(event.time) && !hasBattleEnd) break
       continue
@@ -4548,8 +4570,10 @@ export function buildRotationTimeline(
       const orderedInput = event.row.kind === "rotation" && event.row.step.type === "skill"
       if (combos && orderedInput) {
         const passes = comboRequirements(event.time)
-        const unavailable = combos.unavailable(event.time, passes)
-        if (unavailable.length) event.row.unavailableComboSkills = unavailable
+        if (input.collectInterruptTimes) {
+          const unavailable = combos.unavailable(event.time, passes)
+          if (unavailable.length) event.row.unavailableComboSkills = unavailable
+        }
         if (comboSkill) {
           if (combos.available(comboSkill, event.time, passes)) combos.use(comboSkill, event.time, true)
           else event.row.invalidCombo = true
@@ -4703,6 +4727,14 @@ export function buildRotationTimeline(
         )
     if (!requirementPasses) continue
     const skillKey = event.row.step.type === "skill" ? (event.row.step.skill ?? "") : event.row.step.event
+    if (
+      combos &&
+      action.type === "damage" &&
+      event.row.kind === "rotation" &&
+      !event.row.invalidCombo &&
+      grantsOnHit(skillKey)
+    )
+      grantComboEvent(skillKey, event.time, "hit")
     const queuedTrigger = action.type === "trigger" && typeof action.queueTime === "number"
     if (action.type === "trigger" && queuedTrigger) {
       if (!queuedTriggerKeys.has(resolutionKey)) continue
@@ -5432,6 +5464,7 @@ export function buildRotationTimeline(
       if (triggerAction.target === "target") setDebuffs(next)
       else setBuffs(next)
       const appliedEffect = next.get(triggerAction.value as string)
+      if (appliedEffect && periodicTarget === "self") combos?.applyBuff(triggerAction.value, event.time)
       if (definition.periodic && appliedEffect) {
         const key = periodicEffectKey(periodicTarget, triggerAction.value)
         const effectSourceRowId = applicationSource
@@ -6045,6 +6078,7 @@ export function buildRotationTimeline(
               duration,
               event.time,
               typeof action.maxRemaining === "number" ? action.maxRemaining : undefined,
+              typeof action.maxExtension === "number" ? action.maxExtension : undefined,
             )
           : shouldApply
             ? applyTrackedEffect(
@@ -6073,6 +6107,7 @@ export function buildRotationTimeline(
       if (action.target === "target") setDebuffs(next)
       else setBuffs(next)
       const appliedEffect = next.get(effectKey(action.value, playerRecipientIndex))
+      if (shouldApply && appliedEffect && periodicTarget === "self") combos?.applyBuff(action.value, event.time)
       if (shouldApply && definition.periodic && appliedEffect) {
         const key = periodicEffectKey(periodicTarget, action.value, playerRecipientIndex)
         const effectSourceRowId = damageSource(definition, event.row.sourceRowId ?? event.row.id)

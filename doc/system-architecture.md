@@ -606,12 +606,14 @@ an explicitly chosen 5,000. Legacy storage cannot distinguish an explicit 5,000
 from the former default, so both migrate. A blocked storage write uses the
 migrated value in memory and retries next load. Rotation records are unchanged.
 
-Strength includes the supplied Mixed Mhysa 5 Min and Pure Mhysa 5 Min presets with
-their authored skill steps, combat start, 20 ms ping and infinite Vitality settings.
-Both end at 300 seconds. Added Qi thresholds linearly approach the supplied
-exhaustion anchors (195.84365059452395s mixed, 206.23648392785742s pure at
-20 ms); the mixed rotation reaches 60% again after the 14-second exhaustion
-and protection window using the same depletion duration.
+Strength's Mixed and Pure Mhysa presets retain their combat start, 20 ms ping,
+infinite Vitality and 300-second cutoff. Both model one supplied break.
+Mixed attaches exhaustion before action 6 of the 40th Burning Heart and Pure
+before the 73rd Snowbreak Spring starts. With legal General's Bane inputs
+these land at 196.216809s and 206.621407s on the matching BT19 Fully Relayed
+Min builds. For these creator presets, interpolate Qi thresholds at 0.01%,
+40%, 60% and 70% of the time to the break. Repeat from 14s after the break
+at the same depletion rate through the cutoff. Only Mixed reaches 60% again.
 
 ### Opt-in build optimization suggestions
 
@@ -1246,18 +1248,24 @@ name each is offered under.
 shipped data for no selection, and otherwise lays the preview over it, caching one
 result per id. Merge depth follows how each registry is keyed:
 
-| Registry             | Key                 | What a preview supplies              |
-| -------------------- | ------------------- | ------------------------------------ |
-| Skills               | Skill category      | Whole records within that category   |
-| Buffs, debuffs, DOTs | Record id           | The whole record                     |
-| Inner Ways           | Definition and tier | Individual tiers within a definition |
-| Martial arts         | Weapon id           | The whole definition                 |
-| Rotation presets     | Preset id           | Whole rotation, or null to hide it   |
+| Registry               | Key                 | What a preview supplies                |
+| ---------------------- | ------------------- | -------------------------------------- |
+| Skills                 | Skill category      | Whole records within that category     |
+| Buffs, debuffs, DOTs   | Record id           | The whole record                       |
+| Inner Ways             | Definition and tier | Individual tiers within a definition   |
+| Martial arts           | Weapon id           | The whole definition                   |
+| Weapon sets            | Set id              | Whole set, including every piece count |
+| System resource events | `resourceEvents`    | Complete list of recovery rules        |
+| Rotation presets       | Preset id           | Whole rotation, or null to hide it     |
 
 A preview supplies a version of a record rather than a delta, so a previewed
 record reads exactly as it would in `data/` and an omitted field is genuinely
 absent rather than inherited. A preview cannot introduce an Inner Way the shipped
 data does not define, which keeps the selectors enumerating the same names.
+
+The weapon-set records live in `gear-set/weapon.json`. The active calculation and its setup and Inner Way comparisons resolve the same preview. `system/resourceEvents.json` replaces resource events for the editor, worker and graduation presets. Rules with a `targetType` filter run only for the resolved target category, so attacking and stationary dummies share a rule. Preview-only triggered skills use `hideFromRotationEditor` to stay out of the cast picker.
+
+A shared Spring Might definition enables the optional `springMight` global debuff. Only effect rules marked `shared` enter its external fallback. Current ignores this setting. The local version temporarily replaces the fallback through the normal tracked-effect lifecycle.
 
 Records resolve in one order: shipped data, then the preview, then the user's own
 Skill Editor overrides. The preview therefore sets the baseline a user edits
@@ -2263,7 +2271,10 @@ Only the initial load uses authored placeholders. A status notice marks stale va
 After a 100 ms debounce, the existing deterministic worker calculates a complete
 baseline directly from authored input. As each cast or component locks its
 route and timing modifiers, the worker records elapsed interrupt times. The
-selector reads those times by choice key.
+selector reads those times by choice key. The simulation also records
+invalid combo inputs on ordinary timelines. Only the editor requests
+the full unavailable-skill list at each input. Combo warnings preserve
+the authored rows and their damage for inspection.
 The editor accepts results only for the same rotation ID, combat-context key, and draft object
 revision. A new edit cancels that editor's queued or running structural request;
 unrelated queued work remains scheduled. Saving and further edits do not wait for this request. Results never
