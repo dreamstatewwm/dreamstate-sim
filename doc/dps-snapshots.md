@@ -1,5 +1,39 @@
 # DPS regression snapshots
 
+## Splendor Energy Surge correction (December 14, 2026)
+
+The [40 ms preset](skill-data.md#bellstrike-splendor) uses priority 3 for
+instant Vagrant Sword and priority 1 for ordinary charges. This admits
+three direct Sword Q cancels and keeps two Deflects for Endurance.
+Moving the fifth Sword Q ahead of the instant release at cast 25 restores
+five Sword Qs in 84 waves. Shadow Step finishes at a simulated 59.900s.
+These baselines assume it connects at 12 m. The 25 ms variant used the
+same sequence and its four snapshots were retired.
+
+| Build         |  BT | Previous DPS | Revised DPS |
+| ------------- | --: | -----------: | ----------: |
+| Full          |  18 |   100,473.82 |  102,842.96 |
+| Full          |  19 |   105,849.96 |  108,345.89 |
+| Fully Relayed |  18 |    97,215.85 |   99,508.63 |
+| Fully Relayed |  19 |   102,538.92 |  104,958.78 |
+
+## Splendor 84 waves at 40 and 25 ms (December 14, 2026)
+
+The previous default allowed Vagrant Sword to cancel Daunting Strike at
+its projectile request. The [revised presets](skill-data.md#bellstrike-splendor)
+use Deflect at that point. Moving Sword Q ahead of the instant releases
+preserves Mountain's Might refunds. The 40 ms route drops the fifth Sword Q
+to keep all 84 waves inside 60 seconds. The 25 ms variant keeps it.
+Each uses its own fixed BT19 Fully Relayed Qi schedule with Fire-Poison
+and Voidrot Script.
+
+| Build         |  BT | Previous DPS |  40 ms DPS |  25 ms DPS |
+| ------------- | --: | -----------: | ---------: | ---------: |
+| Full          |  18 |   102,332.97 | 100,473.82 | 101,169.95 |
+| Full          |  19 |   107,806.17 | 105,849.96 | 106,584.45 |
+| Fully Relayed |  18 |    99,015.01 |  97,215.85 |  97,890.27 |
+| Fully Relayed |  19 |   104,435.79 | 102,538.92 | 103,252.77 |
+
 ## Umbra charged spacing (December 13, 2026)
 
 The approved 40 ms [41 BB route](skill-data.md#umbra-sword-trial-dummy-presets)
