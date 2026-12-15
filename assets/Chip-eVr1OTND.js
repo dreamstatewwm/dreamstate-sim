@@ -1,0 +1,1 @@
+import{t as e}from"./vendor-react-D8HQK5B7.js";var t={chip:`_chip_tg4s5_2`},n=e();function r({className:e,...r}){return(0,n.jsx)(`span`,{className:e?`${t.chip} ${e}`:t.chip,...r})}export{r as t};
