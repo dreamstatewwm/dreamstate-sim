@@ -21,7 +21,7 @@ It is implemented with React, TypeScript, and Vite and is intended to run on
 GitHub Pages without a backend. Game definitions are JSON files imported at
 build time. User changes remain in browser storage. Deterministic calculation
 work runs in a persistent Web Worker, while requested Monte Carlo simulations
-run in their own disposable worker.
+run in their own disposable workers.
 
 The Wings path uses `silkbindWings` as its path ID and `SilkbindWings` as its
 eligibility tag. `src/application/persistence/legacy/wingsPath.ts` migrates the
@@ -229,7 +229,7 @@ User edits ─────────────────┘           │
                          v             v             v
                        Main       DPS Breakdown   Rotation Editor
 
-Active rotation snapshot ─> Disposable simulation worker ─> Simulation tab
+Active rotation snapshot ─> Disposable simulation workers ─> Simulation tab
 ```
 
 The UI never needs a server request. Both workers receive structured-cloneable
@@ -670,34 +670,23 @@ item locations also require a completed allocation, but are mutually exclusive
 choices rather than extra canonical actions. The result carries the completed
 allocation separately from the subset of immediately recommended upgrades.
 This is a constrained sequential search, not an exhaustive global DPS optimization.
-Whole-item rerolls may move a needed affix between items when the completed
-allocation proves its replacement elsewhere. They are not restricted by current
-outside-item counts or a per-stat monotonic-deficit check: those local constraints
-can block a valid change such as replacing a weapon's Max Attribute base with
-Min Physical Attack while placing the Max Attribute copy on armor.
-However, every full reroll preserves stat targets already satisfied in its actual
-measurement context. A target of two Precision copies cannot be reduced to one
-by assuming an unseen future addition. A relocation must first add the replacement
-in a qualifying earlier action. Alternative item locations are checked against
-the original build, so canonical-plan prerequisites cannot silently justify them.
-Future allocation changes that fail the 0.3% threshold are not available prerequisites.
-This keeps satisfied targets safe while still allowing feasible redistribution of
-stats that are already deficient within a coordinated plan. Before returning,
-the planner replays the actually selected actions and compares every final stat
-count with `min(original count, preset target)`. If a needed copy was lost because
-its hypothetical replacement never qualified, the planner retries with losses of
-that stat disallowed. Each retry protects a new stat, so this stops after at most
-the number of target stats. This validation is against the actual actions, not
-against the unexecuted completed allocation. Every action must also avoid
-increasing count distance from the preset. Equal-distance preparatory exchanges
-are allowed when the item moves to its assigned completed recipe.
 
-Standalone alternatives may not create or deepen any current deficit, including
-ones already below target. Their additions toward a target must fit the displayed
-shared target budget. A hypothetical completion cannot justify offering an
-alternative that needs two new copies when the shared plan calls for only one.
-Partial retunes likewise cannot create or deepen a current preset deficit and
-must strictly reduce their item's count distance to its completed recipe.
+The planner first protects every copy up to the preset quota at each step.
+Both retunes and rerolls may spend surplus copies. If this route leaves deficits,
+a second search can temporarily deepen an existing deficit with a reroll.
+It still protects satisfied quotas and cannot increase total count distance.
+If replay loses a needed original copy, retry with losses of that stat forbidden.
+Only use the coordinated route if its actual actions finish closer to the preset
+than the protected route. Hypothetical future recipes do not count as progress.
+
+A numbered step is defined by the complete net change in normalized counts,
+including removals and multiplicities. An unused slot can substitute for a step
+only if it makes the same change and fits the other fixed recipes. Reserve each
+physical item for one step. Replay the numbered sequence with each substitution
+and all combinations of earlier choices, checking the gain threshold, count
+rules and completed allocation. Use the highest measured final DPS among these
+combinations for the primary locations and combined gain. A cheaper partial
+retune remains a separate item-level preview and does not fulfill a whole step.
 
 After selecting a qualifying completed-item recipe, the planner applies its action
 only to a temporary build and recalculates every remaining item. A cheaper retune
@@ -718,8 +707,7 @@ build and the original, with both counts capped at the preset's target. Temporar
 surplus copies used for relocation are not advertised as additional deficits to
 fill. It is not a count of highlighted rows or a sum of all affixes on new items. Replacing a weapon with zero Min Physical Attack copies with a base-plus-
 additional Min Physical Attack recipe contributes two copies. Removing an existing
-copy is accounted for before calculating the net target. Unselected items can offer
-alternative full recipes within that shared target budget. Eligible locations are
+copy is accounted for before calculating the net target. Alternative locations must match a specific step. Eligible locations are
 counted once per physical item, even if its recipe adds two copies or a retune
 alternative is also shown. The complete recipe includes relayed maximum values,
 but reroll changes and row highlights include only affix-type changes. Retaining
@@ -747,8 +735,9 @@ alternative actions for one item, never instructions to apply both. Gains belong
 to the stated sequential context and must not be summed as independent upgrades.
 The result's `order` records canonical actions for replay; the Messages popup
 lists these numbered steps, and the matching affix hints display their step number.
-Unselected alternative locations are unnumbered and measured against the unchanged
-original build. Selecting a cheaper partial retune is a different branch; actual
+Alternative locations reference the primary item through `alternativeFor`.
+They share its number and appear together under that step in the summary.
+Selecting a cheaper partial retune is a different branch; actual
 gear edits invalidate the cached plan and require recalculation before proceeding.
 `suggestionGains.ts` measures the combined numbered plan directly from its actual
 final gear against the original gear; it never sums or averages marginal percentages.
@@ -761,7 +750,7 @@ collapsing bounds that round to the same displayed value.
 
 Unselected locations and cheaper retunes are separate branches. Their ranges are
 measured alongside compatible prefixes of the numbered plan, checking the shared
-quota, preservation rules, gain threshold, and a feasible preset completion. A
+step identity, preservation rules, gain threshold, and a feasible preset completion. A
 partial alternative also retains its offered comparison context. These ranges do
 not imply that every alternative can be combined or that their gains should be
 added. The combined headline covers primary numbered actions only; an alternative
@@ -1229,7 +1218,8 @@ unit damage, and outcome metadata agree. Damage and hit weights and resolved
 channel totals are summed. No timestamp buckets or probability pruning are used.
 This runs after triggers, outcome effects, attribution, and metrics have resolved;
 it cannot combine threshold/expiration branches before their different T6 behavior.
-The worker cache retains the original timeline. Published baselines carry
+The worker cache retains the original timeline. Only publications that merge
+at least two hits carry
 `compactedInnerWayResults`; a comparison using one after a cache miss rebuilds
 the event timeline rather than replaying merged hits. Editor merging treats
 calculated group-owned rows as authoritative so structural rows cannot restore
@@ -1638,7 +1628,11 @@ The timeline owns mutable simulation state while it is being built:
 Cast-scoped Endurance and buff-owned `resourceRates` share continuous resource
 integration. Buff rates can override passive regeneration and add consumption
 while other skills are casting. Live state requirements are re-evaluated at
-events and relevant target/self expiry boundaries. A resource-depletion clock
+events and relevant target/self expiry boundaries. All resources in a single
+interval use the same pre-interval state. Integration and depletion prediction
+apply cast windows first and then active buff rates in their original order.
+The last regeneration override wins and all consumption rates add together.
+A resource-depletion clock
 event runs authored `onDepleted` effect actions at the exact zero crossing;
 ordinary consume actions remove the mode and cancel its remaining periodic
 events. Refund actions retain their authored delay and original cast source.
@@ -1912,9 +1906,16 @@ comparison job reads that exact entry and posts only the completed metrics.
 
 The Simulation tab receives an immutable baseline-only snapshot for the active
 rotation. Starting a simulation creates a separate `simulationWorker.ts`
-instance. That worker builds the combat timeline once, repeatedly samples its
-damage and healing entries, reports progress, sorts completed runs by DPS, and returns the
-best, P99, P95, P90, P75, and median runs. Cancel terminates that disposable worker;
+instance. The first worker prepares the baseline and uses the same live-event
+decision as the sampler for every rotation, including custom rotations.
+Reusable timelines stay on that worker. For live timelines it divides the
+requested runs evenly across at most four workers, allowing ten runs per
+worker and reserving one reported logical core for the page. There is always
+at least one worker. Helpers receive the original bundle and the first worker's
+calibrated Qi schedule, so they skip baseline preparation. They return unsorted
+runs through message ports to the first worker, which merges them in batch
+order and sorts by DPS once for the best, P99, P95, P90, P75 and median results.
+The client aggregates progress increments. Cancel or failure terminates the entire task;
 it cannot disturb the persistent deterministic worker or its queue. Simulation
 results are UI-local and are not published as `RotationMetrics` or persisted.
 Like the Rotation Editor, the Simulation subtree remains mounted while another
@@ -1997,8 +1998,43 @@ formulas resolve damage and healing inside the event executor, immediately updat
 HP and collectors, and dispatch listeners through the same queue. Final totals
 consume retained results. Event-invariant variants reuse action snapshots and
 evaluate their own formulas without replaying combat. Monte Carlo runs with
-event feedback use the same live executor; event-invariant runs can sample stored
-entries. No structural discovery or separate damage-event executor remains.
+event feedback use the same live executor. For a reusable timeline, the simulation
+prepares each stable damage formula once per batch and draws fresh outcomes and
+attack rolls on every run. Invariant hits accumulate directly into the outcome
+totals. Recording sources use combat-order indices, including pre-anchor rolls
+before the scoring mask applies. Hawkwing hits with only stack and binary
+concentration changes prepare a sampler per observed state. Other changing
+contexts use the ordinary sampled formula. Healing, state-changing recordings, and
+chance-driven timelines continue to resolve live.
+
+Each worker keeps up to five private cast-boundary checkpoints for its latest
+editor calculation. A full traversal saves boundaries roughly every fifth of
+the rotation. A single skill hit-override change can resume before that cast
+when the remaining steps and all calculation inputs still match. Drop later
+checkpoints and save the edited boundary for a repeat adjustment. All other
+edits rebuild the timeline. The editor still publishes a fresh result per revision.
+
+The timeline snapshots its queue and mutable row indexes together to preserve
+shared references. The resolver retains the prefix's resolved hits, trackers,
+Qi crossings and effect-cache identities so equivalent effect sets keep their
+original evaluation order. Include new state affecting future events in the
+checkpoint or disable reuse until it can be restored.
+
+The timeline and damage-entry builders each compile requirement arrays on
+first use within a traversal. Predicates retain the rule structure and read
+the current resources, cooldowns, tags and effects at evaluation time.
+Cast-start conditions still read the stored start effects. The prepared effect
+cache compiles numeric predicates from the full set of definitions, setup,
+Inner Ways and modifiers. Narrowing that set to active names can merge cache
+entries whose first hits encountered the same effects in different orders.
+
+Editor and published baselines retain full history. Live comparisons and
+simulation can request totals from the same executor, skipping display-only
+coverage, attribution, damage groups and noncombat snapshots. DOT cleanup,
+recording, accumulator and Vitality accounting still run. Seasonal Edge needs
+action history for its window calculations, so it keeps full timeline snapshots.
+`prepareSimulationBaseline` uses the same automatic Qi calibration and timing
+as the published baseline without assembling the grouped display breakdown.
 
 Outcome-triggered buff schedules are built with the baseline damage stream and
 stored by damage-entry ID. A comparison variant that changes stats, setup
@@ -2093,12 +2129,18 @@ The damage-field scan caches whether each immutable effect object has any
 supported damage fields. Empty objects and trigger/resource-only effects skip
 that scan; their other consumers still receive the original effects. Mixed
 objects and dynamic damage values remain on the ordinary per-hit path, and
-shared reduction groups are resolved before filtering.
+shared reduction groups retain first-seen order even when the first effect in
+a group has no reduction. Each group contributes its strongest reduction per
+field after the ordinary effects.
 Lifecycle-only updates reuse the aggregate when the ordered effect keys,
 recipients, and prepared contribution identities are unchanged. Names, stack
 metadata, and the canonical requirement key are reused when their inputs are
 unchanged as well. Expiry and source ownership still belong to the new immutable
-snapshot: its earliest expiry and self-recipient view must reflect that snapshot.
+snapshot. The scheduler caches the earliest expiry independently so that
+intermediate snapshots can be pruned without building stack tables or sorting
+effect keys. Damage resolution and scheduling both index modifiers by target,
+keeping setup modifiers before Inner Way modifiers and evaluating conditional
+requirements against live state.
 Stack, membership, recipient, or contribution changes invalidate the corresponding
 derived state; changed iteration order forces reaggregation to preserve exact sums.
 Setup and Inner Way stat or damage fields with requirements limited to action
@@ -2128,16 +2170,31 @@ the remaining damage-effect aggregation into aggregate initialization, the
 residual per-hit scan, and dynamic-value resolution nested within that scan.
 
 Event-invariant stat and attunement variants reuse the baseline timeline and its
-effect snapshots. The current conservative guard forces a rebuild when the
-variant supplies its own timeline, setup effects, Inner Way rules or conditions,
-when the rotation has target HP, when Inner Way rules carry a damage listener, or
-when the baseline was compacted into fallback results. It also rebuilds when the
-baseline timeline itself contains healing, replay, accumulator, or recording
-applications. Supplying setup effects therefore forces a rebuild even when the
-caller supplies no replacement timeline, so this fast path is narrower than it
-sounds. Wind's coordinated Rodent counters use ordinary internal buffs and do
-not block reuse. The full Wind dummy preset still rebuilds because it also
-applies Rodent Hunt recording and World to Sword and contains replay actions.
+effect snapshots. A stat-only comparison on a profile target can replay hits
+in combat order when no reachable definition reads target HP, automatic Qi is
+off, and maximum Endurance stays unchanged. It evaluates each hit with the
+variant stats and recalculates damage-only recording payouts from their sources.
+This preserves live summation order and avoids rounding changes from applying
+an aggregate damage delta. Explicit target HP still forces a rebuild.
+
+Each worker keeps one ordered hit plan for stat-only comparisons on a
+reusable baseline timeline. The first request prepares the sequence from
+action snapshots. Later requests reuse it only when the recording-source
+policy and resolved setup effects match, including talent formulas that
+depend on raw stats. Each request supplies fresh skill stats and derived
+stats and resolves outcomes, damage and recording totals in order. The plan
+is local to that timeline and expires with it.
+
+The store keys comparison results by variant. The transport instead identifies
+their published baseline by the rotation fingerprint, separately from the
+worker's full baseline. Each worker receives the published timeline once per
+fingerprint while resident. Evicting a baseline from the worker's 64-entry
+cache also removes its key from the corresponding transport slot.
+
+Replacement timelines, setup effects, Inner Way rules or conditions, compacted
+baselines, healing, damage listeners, and collectors that can change later events
+still require live resolution. Wind's damage-only recording can reuse its
+source hits for eligible stat comparisons.
 See [the Wind performance audit](wind-innerway-performance.md) for measurements
 and scope. Inner Way definitions also
 declare `altersTimeline`; every current
@@ -2732,7 +2789,8 @@ creates one outcome resolver for the combat traversal. Accepted damage, healing,
 and accumulator-application actions resolve in event order; healing immediately
 restores self HP and feeds the existing accumulator, and generated Qi Blades re-enter
 that same traversal. Final reporting aggregates those resolved actions, including
-sampled outcomes. Replay damage also resolves in the live traversal.
+sampled outcomes. Replay damage resolves in the live traversal whenever
+settlement can affect subsequent events.
 
 Accumulator threshold coefficients live in buff data. WTS snapshots buffed Physical
 and Silkbind attack at its own application, including current Hawkwing/Etherwrath
@@ -2755,14 +2813,18 @@ Expiry and reapplication share one resolver; activation IDs reject stale expiry
 events. A window accumulates final resolved damage in a running total and tracks
 whether any hit matched, so zero-damage hits still settle while empty windows do
 not. Settlement captures the total for the shared replay calculator; replay bonuses
-still resolve at payout time. Recording-dependent baseline and sampled calculations
-use the live combat traversal, so settlement affects target HP before subsequent
-actions. Each recording retains its matched source-action IDs in accumulation
+still resolve at payout time. The baseline resolves settlements during combat so
+they affect target HP before subsequent actions. Each recording retains its
+matched source-action IDs in accumulation
 order, and accepted action snapshots retain their combat execution order.
-Event-invariant comparisons whose recording payout contains only replay actions
+Event-invariant comparisons and simulations whose recording payout contains
+only replay actions
 reuse that timeline and recalculate each payout from their own resolved source
 damage. Precombat source hits resolve before settlement but remain excluded from
-combat totals. Healing, target-HP feedback, state-changing payouts, and the other
+combat totals. Simulations sample the complete sequence in execution order to
+preserve random draws, then count only the original scoring window. Chance
+triggers and probabilistic hits keep live sampling. Healing, target-HP
+feedback, state-changing payouts, and the other
 comparison rebuild gates still require live traversal. Runtime recording IDs,
 source-action IDs, execution order, and source totals are not persisted in user
 rotations.

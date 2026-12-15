@@ -1,13 +1,24 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { emptyAttunementStats } from "@/calculations/attunementStats"
+import { compactInnerWayResults } from "@/calculations/compactInnerWayResults"
+import { createEditorCalculator } from "@/calculations/editorCalculator"
 import { calculateDerivedStats } from "@/calculations/effectiveStats"
 import {
   calculateRotationBaseline,
   calculateRotationComparisons,
+  calculateSimulatedRotationRun,
+  prepareSimulationBaseline,
   type RotationSimulationBundle,
 } from "@/calculations/rotationCalculator"
 import * as timeline from "@/calculations/rotationTimeline"
+import { simulationBatches } from "@/calculations/simulationBatches"
+import {
+  prepareSimulation,
+  sampleSimulationRuns,
+  simulateRotation,
+  summarizeSimulation,
+} from "@/calculations/simulationCalculator"
 import { emptyStats } from "@/data/statDefinitions"
 
 function fixture(): RotationSimulationBundle {
@@ -98,7 +109,219 @@ function checkAgainstRebuild(bundle: RotationSimulationBundle, rebuilds: number)
 
 afterEach(() => vi.restoreAllMocks())
 
+it("batches custom rotations by live feedback and preserves every sampled result and percentile", () => {
+  const bundle = fixture()
+  bundle.timeline.rotation.name = "Custom"
+  bundle.stats.maxPhys = 350
+  bundle.derivedStats = calculateDerivedStats(bundle.stats, 0)
+  expect(simulationBatches(prepareSimulation(bundle).live, 100, 16)).toEqual([100])
+  bundle.timeline.rotation.steps.splice(1, 0, { type: "skill", skill: "Heal" })
+  bundle.timeline.rotation.targetType = "SwordTrialDummy"
+  bundle.timeline.rotation.automaticQiDamage = true
+  const plan = prepareSimulation(bundle)
+  expect(plan.live).toBe(true)
+  expect(simulationBatches(plan.live, 100, 2)).toEqual([100])
+  expect(simulationBatches(plan.live, 9, 16)).toEqual([9])
+  expect(simulationBatches(plan.live, 43, 3)).toEqual([22, 21])
+  const batches = simulationBatches(plan.live, 43, 16)
+  expect(batches).toEqual([11, 11, 11, 10])
+  let seed = 29
+  const draw = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
+  const expected = simulateRotation(bundle, 43, draw)
+  const finalSeed = seed
+  seed = 29
+  const runs = batches.flatMap(count =>
+    sampleSimulationRuns(structuredClone(bundle), structuredClone(plan), count, draw),
+  )
+  expect(seed).toBe(finalSeed)
+  expect(summarizeSimulation(runs, plan.duration)).toEqual(expected)
+})
+
+it("resumes edited hits with pending recording payouts and invalidates on structural and setup changes", () => {
+  const bundle = fixture()
+  const { rotation, skills } = bundle.timeline
+  skills.Hit.castTime = 0.25
+  rotation.steps.splice(2, 0, ...Array.from({ length: 5 }, () => ({ type: "skill" as const, skill: "Hit" })))
+  const calculate = createEditorCalculator()
+  const compare = () => {
+    const result = calculate(structuredClone(bundle))
+    expect(result).toEqual(calculateRotationBaseline(structuredClone(bundle), true))
+    return result.metrics.totalDamage
+  }
+  const initial = compare()
+  const original = rotation.steps[5]
+  rotation.steps[5] = { type: "skill", skill: "Hit", hitModifier: "miss" }
+  expect(compare()).toBeLessThan(initial)
+  rotation.steps[5] = { type: "skill", skill: "Hit", hitModifier: "critical" }
+  compare()
+  rotation.steps[5] = original
+  expect(compare()).toBe(initial)
+  skills.Hit.action = [{ type: "damage", phyCoef: 2, time: 0 }]
+  rotation.steps[5] = { type: "skill", skill: "Hit", hitModifier: "miss" }
+  expect(compare()).toBeGreaterThan(initial)
+  rotation.steps.splice(1, 0, { type: "event", event: "Delay", duration: 3 })
+  compare()
+})
+
+it("matches full resolution for random attacks, multiple channels and recorded payouts", () => {
+  const bundle = fixture()
+  Object.assign(bundle.stats, { maxPhys: 350, crit: 0.3, affinity: 0.2, maxBellstrike: 150 })
+  bundle.timeline.skills.Hit.action = [{ type: "damage", phyCoef: 1, attrCoef: 1, time: 0 }]
+  bundle.derivedStats = calculateDerivedStats(bundle.stats, 0)
+  bundle.timeline.rotation.steps.splice(
+    2,
+    0,
+    { type: "skill", skill: "Hit" },
+    { type: "skill", skill: "Hit", hitModifier: "affinity" },
+  )
+  let seed = 91
+  const draw = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
+  const expected = Array.from({ length: 30 }, () =>
+    calculateSimulatedRotationRun(bundle, draw).resolvedSequence.reduce((sum, hit) => sum + hit.breakdown.total, 0),
+  )
+  const last = seed
+  seed = 91
+  const actual = simulateRotation(bundle, 30, draw)
+  expect(seed).toBe(last)
+  expect(actual.runs.map(run => run.totalDamage)).toEqual(expected.sort((a, b) => b - a))
+})
+
+it("keeps recording feedback, timing and automatic Qi calibration without editor history", () => {
+  const bundle = fixture()
+  bundle.timeline.rotation.targetType = "SwordTrialDummy"
+  bundle.timeline.rotation.automaticQiDamage = true
+  bundle.timeline.skills.Hit.action = [{ type: "damage", phyCoef: 100000, time: 0 }]
+  const editor = calculateRotationBaseline(bundle, true)
+  const fixed = calculateRotationBaseline(bundle, false, editor.qiTimings)
+  const simulation = prepareSimulationBaseline(bundle)
+  expect(simulation.hasRecording).toBe(true)
+  expect(simulation.qiTimings?.length).toBeGreaterThan(0)
+  expect(simulation.qiTimings).toEqual(editor.qiTimings)
+  expect(simulation.duration).toBe(fixed.duration)
+  expect(simulation.baseline.map(hit => hit.id)).toEqual(fixed.baseline.map(hit => hit.id))
+  expect(simulation.mysticVitalityDamageScale).toBe(fixed.mysticVitalityDamageScale)
+})
+
+it("samples pre-anchor recording sources in order without scoring them twice", () => {
+  const bundle = fixture()
+  bundle.stats.maxPhys = 300
+  bundle.derivedStats = calculateDerivedStats(bundle.stats, 0)
+  bundle.timeline.rotation.steps.splice(2, 0, { type: "skill", skill: "Hit" })
+  bundle.startAnchor = { rowId: "rotation-2" }
+  let seed = 42
+  const draw = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
+  const expected = Array.from({ length: 8 }, () => {
+    const run = calculateSimulatedRotationRun(bundle, draw)
+    expect(run.resolvedSequence.map(hit => hit.entry.action.type)).toEqual(["damage", "replay"])
+    return run.resolvedSequence.reduce((sum, hit) => sum + hit.breakdown.total, 0)
+  })
+  const finalSeed = seed
+  seed = 42
+  const build = vi.spyOn(timeline, "buildRotationTimeline")
+  expect(simulateRotation(bundle, 8, draw).runs.map(run => run.totalDamage)).toEqual(expected.sort((a, b) => b - a))
+  expect(seed).toBe(finalSeed)
+  expect(build).toHaveBeenCalledTimes(1)
+})
+
+it("draws fresh outcomes and attack rolls on every repeated timeline", () => {
+  const bundle = fixture()
+  bundle.timeline.rotation.steps.shift()
+  bundle.stats.maxPhys = 300
+  bundle.stats.crit = 0.5
+  bundle.derivedStats = calculateDerivedStats(bundle.stats, 0)
+  let seed = 42
+  const draw = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
+  const batch = simulateRotation(bundle, 20, draw)
+  const finalSeed = seed
+  seed = 42
+  const single = Array.from({ length: 20 }, () => simulateRotation(bundle, 1, draw).runs[0])
+  expect(seed).toBe(finalSeed)
+  expect(new Set(single.map(run => run.totalDamage)).size).toBeGreaterThan(1)
+  expect(batch.runs).toEqual(single.sort((a, b) => b.totalDamage - a.totalDamage))
+})
+
 describe("comparison timeline reuse", () => {
+  it("keeps comparison reuse when a group owns a single unmerged hit", () => {
+    const bundle = fixture()
+    bundle.timeline.rotation.targetType = "SwordTrialDummy"
+    const baseline = calculateRotationBaseline(bundle)
+    const row = baseline.timeline.find(row => row.id === "rotation-1")!
+    row.sourceRowId = "owned"
+    baseline.timeline.push({ ...row, kind: "damageGroup", id: "owned", actions: [] })
+    const published = compactInnerWayResults(baseline)
+    const build = vi.spyOn(timeline, "buildRotationTimeline")
+    expect(calculateRotationComparisons(bundle, published)).toEqual(calculateRotationComparisons(bundle, baseline))
+    expect(build).not.toHaveBeenCalled()
+  })
+  it("replays separate stat requests with fresh skill stats and raw talent bonuses", () => {
+    const bundle = fixture()
+    bundle.timeline.rotation.targetType = "SwordTrialDummy"
+    bundle.timeline.rotation.steps.splice(2, 0, { type: "skill", skill: "Proc" })
+    bundle.timeline.setupEffects.push({
+      statStage: "talent",
+      requirement: [{ target: "skillTag", value: "Recorded" }],
+      effect: { dmgBonus: { formula: { source: "minPhys", multiplier: 0.001, max: 0.25 } } },
+    })
+    const baseline = calculateRotationBaseline(bundle)
+    for (const [minPhys, maxPhys] of [
+      [110, 150],
+      [110, 240],
+      [200, 240],
+      [110, 150],
+    ]) {
+      const variant = { label: "Attack", stats: { ...bundle.stats, minPhys, maxPhys } }
+      const request = structuredClone({ ...bundle, statPriority: [variant] })
+      const result = calculateRotationComparisons(request, baseline)
+      const rebuilt = calculateRotationComparisons(
+        { ...bundle, statPriority: [{ ...variant, timeline: bundle.timeline }] },
+        baseline,
+      )
+      expect(result).toEqual(rebuilt)
+    }
+  })
+
+  it("replays stat changes on profile targets when no rule reads their HP", () => {
+    const bundle = fixture()
+    bundle.timeline.rotation.targetType = "SwordTrialDummy"
+    const baseline = checkAgainstRebuild(bundle, 0)
+    expect(baseline.baseline.find(entry => entry.replay)?.context.targetHPRatio).toBeLessThan(1)
+  })
+
+  it("rebuilds for an HP requirement reached through a second effect", () => {
+    const bundle = fixture()
+    bundle.timeline.rotation.targetType = "SwordTrialDummy"
+    bundle.timeline.effectDefinitions.Collector.action!.push({
+      type: "apply",
+      target: "self",
+      value: "Conditional",
+      time: 0,
+    })
+    bundle.timeline.effectDefinitions.Conditional = {
+      duration: 2,
+      maxStack: 1,
+      effect: [
+        { requirement: [{ target: "targetHPPercentage", comparison: "<", amount: 100 }], effect: { dmgBonus: 0.1 } },
+      ],
+    }
+    bundle.timeline.skills.Hit.action!.push({ type: "damage", phyCoef: 1, time: 0.5 })
+    const baseline = checkAgainstRebuild(bundle, 2)
+    const [first, second] = baseline.baseline.filter(entry => !entry.replay)
+    expect(second.context.targetHPRatio).toBeLessThan(first.context.targetHPRatio!)
+    const build = vi.spyOn(timeline, "buildRotationTimeline")
+    simulateRotation(bundle, 3, () => 0.5)
+    expect(build).toHaveBeenCalledTimes(4)
+  })
+
+  it("rebuilds when stat changes affect Endurance capacity on a profile target", () => {
+    const bundle = fixture()
+    bundle.timeline.rotation.targetType = "SwordTrialDummy"
+    bundle.statPriority[0].stats!.maxEndurance += 10
+    bundle.timeline.initialResources = { Endurance: 100 }
+    bundle.timeline.resourceMaximums = { Endurance: 100 }
+    const baseline = checkAgainstRebuild(bundle, 1)
+    expect(baseline.timeline[0].resources.Endurance).toBe(100)
+  })
+
   it("recalculates damage-only recordings, including zero-damage variants", () => {
     const baseline = checkAgainstRebuild(fixture(), 0)
     expect(baseline.baseline.some(entry => entry.replay)).toBe(true)
